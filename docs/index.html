@@ -88,7 +88,8 @@
   #legend3d .k { color: var(--muted); }
   #legend3d .ends { margin-left: 15px; }
   #legend3d a.pick { background: #fef08a; color: #713f12; border-radius: 3px; padding: 0 3px; font-weight: 600; text-decoration: none; }
-  body.compact #legend3d { top: auto; bottom: 30px; right: 6px; max-width: 180px; font-size: 11px; }
+  #legend3d summary { cursor: pointer; font-weight: 600; user-select: none; }
+  body.compact #legend3d { top: 62px; left: 6px; right: auto; max-width: calc(100% - 90px); max-height: calc(100% - 96px); font-size: 11px; padding: 4px 7px; }
   #recenter { position: absolute; top: 8px; right: 12px; z-index: 2; font: inherit; font-size: 12px; color: #fff; background: #ffffff26; border: 1px solid #ffffff66;
               border-radius: 6px; padding: 3px 9px; cursor: pointer; }
   #recenter:hover { background: #ffffff40; }
@@ -1475,7 +1476,7 @@ async function hilite(a, p) {
 // 色块的不透明度：看一整束时半透明（让流线露出来），点中某个连接区时不透明（强调脑区）
 function patchOpacity(o) { for (const m of [...selPatch, ...hiExtras, ...extras]) m.opacity = o }      // extras：皮层下选区的红色网格
 // 图例里单击某个终点：只把它用黄色、不透明标出来（其余终点仍是半透明的蓝）；再点一次取消
-let pickKey = null, pickMeshes = []
+let pickKey = null, pickMeshes = [], legendOpen = null
 const YELLOW = [250, 204, 21, 255]
 async function pickEnd(t) {
   const key = t.a.id + ':' + t.p.id, was = pickKey
@@ -1532,7 +1533,7 @@ function renderLegend() {
   let ends = one ? [inEnds ?? one] : [...R.ends.cortical, ...R.ends.deep]
   const nOf = t => R.by.get(t.a.id + ':' + t.p.id).filter(x => bundleOnly == null || R.T.sb[x.s] === bundleOnly).length
   ends = ends.slice().sort((x, y) => nOf(y) - nOf(x))         // 皮层和皮层下的终点合在一起按条数排
-  box.replaceChildren(
+  const body = el('div', {},
     el('div', { class: 'k' }, L('单击终点名称：在图中用黄色标出；双击：打开该分区的说明', 'Click an end-point name to mark it in yellow; double-click to open that parcel')),
     el('div', {}, sw('#b91c1c'), el('span', { class: 'k' }, L('起点 ', 'From ')), v ? titleOf(v) : ''),
     ...(bundleOnly != null ? [el('div', {}, sw('linear-gradient(90deg,#22c55e,#3b82f6)'), el('span', { class: 'k' }, L('纤维束 ', 'Bundle ')), bn(bundleOnly))] : []),
@@ -1540,6 +1541,11 @@ function renderLegend() {
     el('div', { class: 'ends' }, ends.map(t => el('div', {}, link(t), t.info?.anat ? el('span', { class: 'k' }, L(`（${t.info.anat}）`, ` (${t.info.anat})`)) : null, ' ', el('span', { class: 'cnt' }, L(`${nOf(t)} 条`, `${nOf(t)}`)), t.prob != null ? el('span', { class: 'prob', title: L('人群概率', 'Population probability') }, `${t.prob}%`) : el('span', { class: 'k' }, L(' 无概率数据', ' no probability data'))))),
     ...[pickKey ? el('div', {}, sw('#facc15'), el('span', { class: 'k' }, L('黄色 = 点中的终点（切片里也标出）', 'yellow = the end point you clicked (also on the slices)'))) : null].filter(Boolean),
     el('div', { class: 'k' }, L('流线颜色表示走向', 'Streamline colour shows direction')))
+  // 图例可以收起；窄窗口（插件侧边栏）里默认收起，免得挡住大脑
+  const d = el('details', {}, el('summary', {}, L(`图例：起点 / 终点（${ends.length}）`, `Legend: start / end points (${ends.length})`)), body)
+  d.open = legendOpen ?? !compact
+  d.addEventListener('toggle', () => { legendOpen = d.open })
+  box.replaceChildren(d)
   box.hidden = false
 }
 // 选中某一束时：它的流线另一端落在哪些区（终点），按条数排；并把这些区涂成蓝色
