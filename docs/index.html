@@ -645,6 +645,7 @@ function clearExtras() { for (const m of extras) nv3.removeMesh(m); extras = [] 
 let view = 'auto', glass = 'auto', tractOn = false
 function applyView(v, focus) {
   // focus = { x: 平均 x, absx: 平均 |x|, deep: 是否在皮层下 }
+  const auto = v === 'auto'
   if (v === 'auto') {
     if (!focus) v = 'latL'
     else if (focus.deep) v = focus.x < -4 ? 'latL' : focus.x > 4 ? 'latR' : 'front'
@@ -652,11 +653,12 @@ function applyView(v, focus) {
     else if (focus.both) v = 'top'
     else v = focus.x < 0 ? 'latL' : 'latR'
   }
+  // 纤维束模式下的自动视角：流线常跨到对侧，所以两个半球都留着（皮层此时是半透明的），内侧 / 双侧目标改用斜前方视角
+  let az = { latL: 90, medR: 90, latR: 270, medL: 270, top: 180, front: 180 }[v], elv = v === 'top' ? 90 : 8
+  if (auto && tractOn && current && (v.startsWith('med') || v === 'top')) { az = v === 'medR' ? 225 : 135; elv = 20; v = 'oblique' }
   const medial = v.startsWith('med')
   cortex.L.visible = !(medial && v === 'medR')
   cortex.R.visible = !(medial && v === 'medL')
-  const az = { latL: 90, medR: 90, latR: 270, medL: 270, top: 180, front: 180 }[v]
-  const elv = v === 'top' ? 90 : 8
   nv3.setRenderAzimuthElevation(az, elv)
   const see = glass === 'glass' || (glass === 'auto' && (focus?.deep || (tractOn && current)))
   for (const m of Object.values(cortex)) m.opacity = see ? 0.3 : 1
@@ -1459,9 +1461,9 @@ async function updateTracts() {
   for (const m of selPatch) nv3.addMesh(m)
   const nb = new Map(); for (const { s } of kept) nb.set(T.sb[s], (nb.get(T.sb[s]) ?? 0) + 1)
   for (const b of R.extra.keys()) if (!nb.has(b)) nb.set(b, 0)
-  // 有人群概率的束排前面（按概率），表里没有的束按流线数排后面
+  // 按抽样流线数排序（图上看到的多少）；人群概率只作为附注。概率表支持、但抽样流线没碰到的束排在最后
   const bundles = [...nb].map(([b, n]) => ({ b, n, prob: R.bprob.get(b) ?? null, tab: R.inTable(b), ...T.meta.bundles[b] }))
-    .sort((x, y) => (y.prob ?? -1) - (x.prob ?? -1) || y.n - x.n).slice(0, 10)
+    .sort((x, y) => y.n - x.n || (y.prob ?? -1) - (x.prob ?? -1)).slice(0, 10)
   tractRes = { T, list: kept, bundles, by: R.by, cortical: R.cortical, deep: R.deep, hasTable: R.hasTable }
   bundleOnly = null
   renderTracts()
@@ -1478,7 +1480,7 @@ function renderTracts() {
         hilite(t.a, t.p).then(() => row.classList.add('on'))
       },
       ondblclick: () => { clearHilite(false); go(parcelView(t.a, t.p)) },
-    }, t.p.name, ' ', t.prob != null ? pc(t.prob) : null, el('small', {}, note(t)),
+    }, t.p.name, ' ', el('small', {}, L(`${t.n} 条 `, `${t.n} `)), t.prob != null ? pc(t.prob) : null, el('small', {}, note(t)),
       t.info.parts.length ? el('div', { class: 'sub' }, t.info.parts.join(' · ')) : null)
     return row
   }
@@ -1486,14 +1488,15 @@ function renderTracts() {
   panel.replaceChildren(...[
     el('b', {}, L('纤维束', 'Tracts')), el('span', { class: 'hint' }, L(` ${list.length} 条示意流线${through ? '（经过此处）' : ''}`, ` ${list.length} sample streamlines${through ? ' (passing through)' : ''}`)),
     !list.length && !bundles.length ? el('div', { class: 'hint' }, L('图谱里没有流线到达这里。这份群体图谱只含主要的深部纤维束，短的皮层间联络纤维不在内。', 'No streamline of the atlas reaches this location. The population atlas contains only the major deep bundles, not short cortico-cortical association fibres.')) : null,
-    bundles.length ? el('div', { class: 'sect' }, L('所属纤维束', 'Bundles'), el('small', {}, L(' 单击只看这一束', ' click to show one bundle only'))) : null,
+    bundles.length ? el('div', { class: 'sect' }, L('所属纤维束', 'Bundles'), el('small', {}, L(' 条数 = 图中的示意流线；绿色百分数 = 人群概率。单击只看这一束', ' count = sample streamlines drawn; green % = population probability. Click to show one bundle only'))) : null,
     bundles.map(b => el('button', { class: 'rowb', onclick: e => {
       bundleOnly = bundleOnly === b.b ? null : b.b
       for (const r of panel.querySelectorAll('.rowb[data-b]')) r.classList.toggle('on', +r.dataset.b === bundleOnly)
       clearHilite(false); for (const m of Object.values(cortex)) m.updateMesh(nv3.gl); nv2.updateGLVolume()
       showFibers(T, shownList())
-    }, 'data-b': b.b }, `${b.name}${b.hemi ? ` (${b.hemi})` : ''} `, b.prob != null ? pc(b.prob) : el('small', {}, b.tab ? L(`${Math.round(100 * b.n / list.length)}% 的流线`, `${Math.round(100 * b.n / list.length)}% of streamlines`) : L('表中无此束', 'not in the table')),
-      !b.n ? el('small', {}, L(' · 抽样流线未经过', ' · no sampled streamline here')) : null)),
+    }, 'data-b': b.b }, `${b.name}${b.hemi ? ` (${b.hemi})` : ''} `,
+      el('small', {}, b.n ? L(`${b.n} 条 `, `${b.n} `) : L('抽样流线未经过 ', 'no sampled streamline '), ),
+      b.prob != null ? pc(b.prob) : !b.tab ? el('small', { title: L('Yeh 2022 的束—分区概率表没有收录这条束，所以没有人群概率；流线本身来自同一份图谱', 'The tract-to-region table of Yeh 2022 does not include this bundle, so there is no population probability; the streamlines come from the same atlas') }, L('无概率数据', 'no probability data')) : null)),
     cortical.length ? el('div', { class: 'sect' }, L('皮层连接区', 'Connected cortical areas'), el('small', {}, L(' 单击只看两区之间的纤维，双击跳转', ' click to show only the fibres between the two; double-click to open'))) : null,
     cortical.map(t => target(t, t => t.prob != null ? L(` 经 ${bname(t.via)}`, ` via ${bname(t.via)}`) : L(' 按距离推断（表中无此束）', ' inferred by distance (bundle not in the table)'))),
     deep.length ? el('div', { class: 'sect' }, L('皮层下连接区', 'Connected subcortical structures'), el('small', {}, L(' 按流线末端位置推断', ' inferred from streamline end points'))) : null,
