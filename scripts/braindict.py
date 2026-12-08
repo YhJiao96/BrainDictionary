@@ -648,6 +648,58 @@ def read_tt(raw):
     return out
 
 
+# 束—分区概率表（Yeh 2022 的 tract-to-region connectome）：列名 → 本项目的纤维束编号
+T2R_URL = "https://github.com/frankyeh/data-atlas/releases/download/hcp1065/tract_to_region_connectome_MMP.xlsx"
+T2R_COLS = {"FAT": "FAT", "AF": "AF", "PTAT": "PAT", "MdLF": "MdLF", "SLF_III": "SLF3", "SLF_II": "SLF2", "SLF_I": "SLF1",
+            "C_FP": "C_FP", "C_FPH": "C_FPH", "C_PHP": "C_PHP", "C_PH": "C_PH", "ILF": "ILF", "IFOF": "IFOF", "UF": "UF",
+            "VOF": "VOF", "CST": "CST", "CBT": "CBT", "CStr_A": "CS_A", "CStr_P": "CS_P", "CStr_S": "CS_S",
+            "CTh_A": "TR_A", "CTh_P": "TR_P", "CTh_S": "TR_S", "OR": "OR", "F": "F"}      # C_R 在束图谱里没有对应文件
+
+
+def read_xlsx(path):
+    """读 xlsx 的第一张表（只用标准库）。"""
+    import zipfile
+    import xml.etree.ElementTree as ET
+    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    z = zipfile.ZipFile(path)
+    ss = ["".join(t.text or "" for t in si.iter(ns + "t")) for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall(ns + "si")]
+    rows = []
+    for r in ET.fromstring(z.read("xl/worksheets/sheet1.xml")).iter(ns + "row"):
+        row = {}
+        for c in r.findall(ns + "c"):
+            v = c.find(ns + "v")
+            if v is not None:
+                n = 0
+                for ch in re.match(r"[A-Z]+", c.get("r")).group(0):
+                    n = n * 26 + ord(ch) - 64
+                row[n - 1] = ss[int(v.text)] if c.get("t") == "s" else float(v.text)
+        rows.append([row.get(i) for i in range(max(row) + 1)] if row else [])
+    return rows
+
+
+def tract_regions():
+    """束—分区概率表 → docs/data/tract_regions.json：每个 HCP-MMP 分区连到同侧各条束的人群概率（百分数）。"""
+    src = RAW / "hcp1065" / "tract_to_region_connectome_MMP.xlsx"
+    if not src.exists():
+        with urllib.request.urlopen(T2R_URL, timeout=120) as r, open(src, "wb") as f:
+            shutil.copyfileobj(r, f)
+    rows = read_xlsx(src)
+    assert rows[0][1] == "LEFT" and rows[0][27] == "RIGHT" and rows[1][1:27] == rows[1][27:53]
+    cols = rows[1][1:27]
+    keep = [i for i, c in enumerate(cols) if c in T2R_COLS]
+    name = lambda v: str(int(v)) if isinstance(v, float) else v
+    regions = {}
+    for r in rows[2:]:
+        r = r + [0.0] * (53 - len(r))
+        regions[name(r[0]).lower()] = {h: [round(100 * (r[1 + o + i] or 0)) for i in keep] for h, o in (("L", 0), ("R", 26))}
+    assert len(regions) == 180
+    out = dict(tracts=[T2R_COLS[cols[i]] for i in keep], regions=regions,
+               source="Tract-to-region connectome (Yeh 2022, Nat Commun)，HCP-MMP 分区；CC BY-SA 4.0",
+               note="数值是人群概率（%）：1065 名 HCP 被试中，该束连到该分区的比例；只含同侧的联络和投射纤维")
+    (OUT / "tract_regions.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+    print(f"束—分区概率表：{len(regions)} 个分区 × {len(keep)} 条束 → {OUT / 'tract_regions.json'}")
+
+
 def tracts(_args):
     """把 HCP-1065 群体纤维束图谱（Yeh 2022，CC BY-SA 4.0）抽稀成网页用的小文件。"""
     import zipfile
@@ -657,6 +709,7 @@ def tracts(_args):
         print("下载 HCP-1065 纤维束图谱（约 150 MB）")
         with urllib.request.urlopen(HCP1065, timeout=600) as r, open(src, "wb") as f:
             shutil.copyfileobj(r, f)
+    tract_regions()
     rng = np.random.default_rng(1065)
     z = zipfile.ZipFile(src)
     bundles, chunks, start = [], [], 0

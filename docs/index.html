@@ -94,6 +94,7 @@
   .rowb:hover { background: #f3f4f6; }
   .rowb.on { background: #dbeafe; color: #1e40af; }
   .rowb small { color: var(--muted); }
+  .prob { display: inline-block; font-size: 11px; background: #ecfdf5; color: #047857; border-radius: 3px; padding: 0 4px; }
   .rowb .sub { color: var(--muted); font-size: 11px; line-height: 1.35; }
   .rowb { margin-top: 2px; }
   #loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255,255,255,.9);
@@ -975,50 +976,91 @@ async function selectStreams(sel, T) {
   }
   return out.concat(through)
 }
-// 流线另一端落在哪个分区：先查皮层图谱，查不到再查 Harvard-Oxford 皮层下（含脑干）
-async function farTargets(sel, list, T) {
-  const { K, pts } = T
-  const atl = []                         // 皮层统一用 HCP-MMP 命名，皮层下用 Harvard-Oxford
-  for (const id of ['HCPMMP', 'HOSPA']) {
-    const a = atlasById[id], lab = await labelVol(id), ok = new Uint8Array(65536)
-    for (const p of a.parcels) if (!/White Matter|Cerebral Cortex|Ventricle/.test(p.name)) ok[p.id] = 1
-    if (sel.kind === 'parcels' && sel.atlas === id) for (const i of sel.ids) ok[i] = 0
-    if (lab) atl.push({ a, lab, ok })
+// 束—分区概率表（Yeh 2022）：每个 HCP-MMP 分区连到同侧各条束的人群概率
+let t2rP = null
+function loadT2R(T) {
+  return t2rP ??= get('data/tract_regions.json').then(r => r.json()).then(d => {
+    const col = T.meta.bundles.map(b => b.hemi ? d.tracts.indexOf(b.id.slice(0, -2)) : -1)      // 束编号 → 表里的列（-1 = 表里没有）
+    const row = {}                                                                             // HCP-MMP 分区号 → 概率行
+    for (const p of atlasById.HCPMMP.parcels) row[p.id] = d.regions[p.name.replace(/ \([LR]\)$/, '').toLowerCase()]?.[p.hemi]
+    // 分区 p 连到束 b 的概率（0–100）；束不在表里返回 null；对侧半球为 0
+    const prob = (p, b) => col[b] < 0 ? null : T.meta.bundles[b].hemi !== p.hemi ? 0 : row[p.id]?.[col[b]] ?? 0
+    return { col, prob }
+  }).catch(() => null)
+}
+const T2R_MIN = 10        // 人群概率低于 10% 的“束—分区”关系不采信
+
+// 分析选出的流线：去掉概率表不支持的，统计另一端落在哪个分区。
+// 皮层端点用 HCP-MMP 命名并用概率表核对；皮层下端点（丘脑、脑干等）表里没有，只能按距离推断。
+async function analyse(sel, list, T) {
+  const { K, pts } = T, R = 4, TR = await loadT2R(T)
+  const mmp = atlasById.HCPMMP, hos = atlasById.HOSPA
+  const labM = await labelVol('HCPMMP'), labH = await labelVol('HOSPA')
+  const okH = new Uint8Array(65536)
+  for (const p of hos.parcels) if (!/White Matter|Cerebral Cortex|Ventricle/.test(p.name)) okH[p.id] = 1
+  const nearest = (lab, ok, ci, cj, ck) => {
+    let best = 0, bd = 3 * R * R + 1
+    for (let k = ck - R; k <= ck + R; k++) for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
+      if (!inside(i, j, k)) continue
+      const l = lab[i + j * NX + k * NX * NY]
+      if (!l || (ok && !ok[l])) continue
+      const d = (i - ci) ** 2 + (j - cj) ** 2 + (k - ck) ** 2
+      if (d < bd) { bd = d; best = l }
+    }
+    return best
   }
-  // 选区不是这两个图谱的分区时，排除落回选区自身的端点
-  let own = null
-  if (sel.kind === 'parcels' && !['HCPMMP', 'HOSPA'].includes(sel.atlas)) {
-    const lab = await labelVol(sel.atlas), tab = new Uint8Array(65536)
-    for (const i of sel.ids) tab[i] = 1
-    if (lab) own = o => tab[lab[o]] === 1
+  const labelAt = o => {                     // 端点 → {a, p}：先皮层（HCP-MMP），再皮层下
+    const ci = Math.round(pts[o] - ORG[0]), cj = Math.round(pts[o + 1] - ORG[1]), ck = Math.round(pts[o + 2] - ORG[2])
+    const m = labM ? nearest(labM, null, ci, cj, ck) : 0
+    if (m && mmp.byId[m]) return { a: mmp, p: mmp.byId[m], vox: ci + cj * NX + ck * NX * NY }
+    const h = labH ? nearest(labH, okH, ci, cj, ck) : 0
+    return h ? { a: hos, p: hos.byId[h], vox: ci + cj * NX + ck * NX * NY } : null
   }
-  const by = new Map(), R = 4
-  const at = (x, y, z, item) => {
-    const ci = Math.round(x - ORG[0]), cj = Math.round(y - ORG[1]), ck = Math.round(z - ORG[2])
-    if (own && inside(ci, cj, ck) && own(ci + cj * NX + ck * NX * NY)) return
-    for (const { a, lab, ok } of atl) {
-      let best = 0, bd = 3 * R * R + 1
-      for (let k = ck - R; k <= ck + R; k++) for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
-        if (!inside(i, j, k)) continue
-        const l = lab[i + j * NX + k * NX * NY]
-        if (!ok[l]) continue
-        const d = (i - ci) ** 2 + (j - cj) ** 2 + (k - ck) ** 2
-        if (d < bd) { bd = d; best = l }
+  // 选区自身（端点落回选区的不算连接区）
+  const selIds = sel.kind === 'parcels' ? new Set(sel.ids) : null
+  const deepSel = sel.kind === 'parcels' && sel.ids.every(i => atlasById[sel.atlas].kind === 'subcortical' || atlasById[sel.atlas].byId[i].sub)
+  const kept = [], by = new Map(), tg = new Map(), bprob = new Map()
+  // 选区本身就是 HCP-MMP 分区时，直接查表：每条束取所选分区里最高的概率
+  const selProb = TR && sel.kind === 'parcels' && sel.atlas === 'HCPMMP'
+    ? T.meta.bundles.map((_, b) => TR.col[b] < 0 ? null : Math.max(...sel.ids.map(i => TR.prob(mmp.byId[i], b)))) : null
+  for (const item of list) {
+    const { s, near } = item, b = T.sb[s], o = 3 * s * K, e = o + 3 * (K - 1), inTable = TR && TR.col[b] >= 0
+    // 近端：皮层选区必须真的连这条束。选区不是 HCP-MMP 分区时，看流线落脚处的 HCP-MMP 分区
+    let pA = null
+    if (inTable && !deepSel && (near === 0 || near === 1)) {
+      if (selProb) pA = selProb[b]
+      else { const A = labelAt(near === 0 ? o : e); if (A?.a === mmp) pA = TR.prob(A.p, b) }
+      if (pA != null) {
+        if (pA < T2R_MIN) continue
+        if (!selProb) bprob.set(b, Math.max(bprob.get(b) ?? 0, pA))
       }
-      if (best) { const key = a.id + ':' + best; if (!by.has(key)) by.set(key, []); by.get(key).push(item); return }
+    }
+    kept.push(item)
+    for (const far of near === 0 ? [e] : near === 1 ? [o] : near === -1 ? [o, e] : []) {
+      const B = labelAt(far)
+      if (!B) continue
+      if (selIds && sel.atlas === B.a.id && selIds.has(B.p.id)) continue
+      let pB = null
+      if (B.a === mmp && inTable) {
+        pB = TR.prob(B.p, b)
+        if (pB < T2R_MIN) continue
+        if (pA != null) pB = Math.min(pA, pB)            // 两端都要连这条束：取较小的概率
+      }
+      const key = B.a.id + ':' + B.p.id
+      if (!by.has(key)) { by.set(key, []); tg.set(key, { a: B.a, p: B.p, prob: null, via: null }) }
+      by.get(key).push(item)
+      const t = tg.get(key)
+      if (pB != null && pB > (t.prob ?? -1)) { t.prob = pB; t.via = b }
     }
   }
-  for (const item of list) {
-    const { s, near } = item, o = 3 * s * K, e = o + 3 * (K - 1)
-    if (near === 1 || near === -1) at(pts[o], pts[o + 1], pts[o + 2], item)
-    if (near === 0 || near === -1) at(pts[e], pts[e + 1], pts[e + 2], item)
-  }
-  const top = [...by].sort((x, y) => y[1].length - x[1].length).slice(0, 10).map(([key, l]) => {
-    const [aid, id] = key.split(':'), a = atlasById[aid]
-    return { a, p: a.byId[id], n: l.length }
-  })
-  for (const t of top) t.info = await unify(t.a, t.p)
-  return { top, by }
+  // 选区本身就是 HCP-MMP 分区时，表里概率够高、但抽样流线没碰到的束也列出来
+  const extra = new Map()
+  if (selProb) selProb.forEach((p, b) => { if (p != null && p >= T2R_MIN) { extra.set(b, p); bprob.set(b, p) } })
+  const all = [...tg.values()].map(t => ({ ...t, n: by.get(t.a.id + ':' + t.p.id).length }))
+  const cortical = all.filter(t => t.a === mmp).sort((x, y) => (y.prob ?? -1) - (x.prob ?? -1) || y.n - x.n).slice(0, 8)
+  const deep = all.filter(t => t.a !== mmp).sort((x, y) => y.n - x.n).slice(0, 4)
+  for (const t of [...cortical, ...deep]) t.info = await unify(t.a, t.p)
+  return { kept, by, cortical, deep, bprob, extra, hasTable: !!TR, inTable: b => !!TR && TR.col[b] >= 0 }
 }
 function tckBuffer(T, list) {
   const K = T.K, head = `mrtrix tracks\ndatatype: Float32LE\ncount: ${list.length}\nfile: . `
@@ -1126,47 +1168,56 @@ async function updateTracts() {
   }
   panel.replaceChildren(el('b', {}, '纤维束'), el('div', { class: 'hint' }, '正在计算…'))
   const T = await loadTracts(), sel = current
-  const list = await selectStreams(sel, T)
+  const R = await analyse(sel, await selectStreams(sel, T), T)
   if (my !== tractTok) return
-  const { top: targets, by } = await farTargets(sel, list, T)
-  if (my !== tractTok) return
+  const kept = R.kept
   // 当前选区在表面上的部分做成实心红块
   for (const m of selPatch) nv3.removeMesh(m)
   selPatch = ['L', 'R'].map(h => patchMesh(h, cortex[h].layers[0].values, RED)).filter(Boolean)
   for (const m of selPatch) nv3.addMesh(m)
-  const nb = new Map(); for (const { s } of list) nb.set(T.sb[s], (nb.get(T.sb[s]) ?? 0) + 1)
-  const bundles = [...nb].sort((x, y) => y[1] - x[1]).slice(0, 8).map(([b, n]) => ({ b, n, ...T.meta.bundles[b] }))
-  tractRes = { T, list, bundles, targets, by }
+  const nb = new Map(); for (const { s } of kept) nb.set(T.sb[s], (nb.get(T.sb[s]) ?? 0) + 1)
+  for (const b of R.extra.keys()) if (!nb.has(b)) nb.set(b, 0)
+  // 有人群概率的束排前面（按概率），表里没有的束按流线数排后面
+  const bundles = [...nb].map(([b, n]) => ({ b, n, prob: R.bprob.get(b) ?? null, tab: R.inTable(b), ...T.meta.bundles[b] }))
+    .sort((x, y) => (y.prob ?? -1) - (x.prob ?? -1) || y.n - x.n).slice(0, 10)
+  tractRes = { T, list: kept, bundles, by: R.by, cortical: R.cortical, deep: R.deep, hasTable: R.hasTable }
   bundleOnly = null
   renderTracts()
-  await showFibers(T, list)
+  await showFibers(T, kept)
 }
 function renderTracts() {
-  const { T, list, bundles, targets } = tractRes, panel = $('#tracts')
+  const { T, list, bundles, cortical, deep, hasTable } = tractRes, panel = $('#tracts')
   const through = list.length && list.every(x => x.near === -1)
+  const pc = v => el('span', { class: 'prob', title: '人群概率：1065 名 HCP 被试中该束连到该分区的比例' }, `${v}%`)
+  const target = (t, note) => {
+    const row = el('button', { class: 'rowb', 'data-k': t.a.id + ':' + t.p.id,
+      onclick: () => {
+        if (row.classList.contains('on')) { clearHilite(); return }
+        hilite(t.a, t.p).then(() => row.classList.add('on'))
+      },
+      ondblclick: () => { clearHilite(false); go(parcelView(t.a, t.p)) },
+    }, t.p.name, ' ', t.prob != null ? pc(t.prob) : null, el('small', {}, note(t)),
+      t.info.parts.length ? el('div', { class: 'sub' }, t.info.parts.join(' · ')) : null)
+    return row
+  }
+  const bname = b => { const x = T.meta.bundles[b]; return x.name + (x.hemi ? ` (${x.hemi})` : '') }
   panel.replaceChildren(...[
     el('b', {}, '纤维束'), el('span', { class: 'hint' }, ` ${list.length} 条示意流线${through ? '（经过此处）' : ''}`),
-    !list.length ? el('div', { class: 'hint' }, '图谱里没有流线到达这里。这份群体图谱只含主要的深部纤维束，短的皮层间联络纤维不在内。') : null,
+    !list.length && !bundles.length ? el('div', { class: 'hint' }, '图谱里没有流线到达这里。这份群体图谱只含主要的深部纤维束，短的皮层间联络纤维不在内。') : null,
     bundles.length ? el('div', { class: 'sect' }, '所属纤维束', el('small', {}, ' 单击只看这一束')) : null,
     bundles.map(b => el('button', { class: 'rowb', onclick: e => {
       bundleOnly = bundleOnly === b.b ? null : b.b
       for (const r of panel.querySelectorAll('.rowb[data-b]')) r.classList.toggle('on', +r.dataset.b === bundleOnly)
       clearHilite(false); for (const m of Object.values(cortex)) m.updateMesh(nv3.gl); nv2.updateGLVolume()
       showFibers(T, shownList())
-    }, 'data-b': b.b }, `${b.name}${b.hemi ? ` (${b.hemi})` : ''}`, el('small', {}, ` ${Math.round(100 * b.n / list.length)}%`))),
-    targets.length ? el('div', { class: 'sect' }, '主要连接区', el('small', {}, ' 单击只看两区之间的纤维，双击跳转')) : null,
-    targets.map(t => {
-      const row = el('button', { class: 'rowb', 'data-k': t.a.id + ':' + t.p.id,
-        onclick: () => {
-          if (row.classList.contains('on')) { clearHilite(); return }
-          hilite(t.a, t.p).then(() => row.classList.add('on'))
-        },
-        ondblclick: () => { clearHilite(false); go(parcelView(t.a, t.p)) },
-      }, t.p.name, el('small', {}, ` ${t.a.short} · ${Math.round(100 * t.n / list.length)}%`),
-        t.info.parts.length ? el('div', { class: 'sub' }, t.info.parts.join(' · ')) : null)
-      return row
-    }),
-    el('div', { class: 'hint' }, 'HCP-1065 群体纤维束图谱（Yeh 2022），每束抽样少量流线，仅作示意，不代表连接强度。'),
+    }, 'data-b': b.b }, `${b.name}${b.hemi ? ` (${b.hemi})` : ''} `, b.prob != null ? pc(b.prob) : el('small', {}, b.tab ? `${Math.round(100 * b.n / list.length)}% 的流线` : '表中无此束'),
+      !b.n ? el('small', {}, ' · 抽样流线未经过') : null)),
+    cortical.length ? el('div', { class: 'sect' }, '皮层连接区', el('small', {}, ' 单击只看两区之间的纤维，双击跳转')) : null,
+    cortical.map(t => target(t, t => t.prob != null ? ` 经 ${bname(t.via)}` : ' 按距离推断（表中无此束）')),
+    deep.length ? el('div', { class: 'sect' }, '皮层下连接区', el('small', {}, ' 按流线末端位置推断')) : null,
+    deep.map(t => target(t, t => ` ${Math.round(100 * t.n / list.length)}% 的流线`)),
+    el('div', { class: 'hint' }, '百分数是人群概率：1065 名 HCP 被试中该束连到该分区的比例（Yeh 2022 的束—分区表，只含同侧联络 / 投射纤维和 HCP-MMP 皮层分区）。',
+      '连接区的百分数取两端分区各自连到这条束的概率中较小的一个。概率低于 10% 的关系不显示。流线是每束抽样的示意，不代表连接强度。', hasTable ? null : ' 概率表读取失败，以下均按距离推断。'),
   ].flat().filter(Boolean))
 }
 
