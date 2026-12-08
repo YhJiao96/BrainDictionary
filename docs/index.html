@@ -1532,9 +1532,24 @@ async function unify(a, p) {
     const t = best.t, abbr = t.aliases.find(x => /^[A-Za-z0-9]{2,6}$/.test(x) && x !== x.toLowerCase()), zh = EN ? null : t.aliases.find(cjk)
     const txt = [abbr ?? t.name, zh].filter(Boolean).join(' ')
     if (!out.parts.some(x => x.toLowerCase() === txt.toLowerCase())) out.parts.push(txt)
-    out.anat = txt
   }
-  out.anat ??= by.HOCPAL && a.id !== 'HOCPAL' ? bare(by.HOCPAL.name) : null      // 解剖学所属区域：优先常用术语（缩写 + 中文），否则 Harvard-Oxford 脑回名
+  // 解剖学所属区域：包含这个分区的常用解剖术语（缩写 + 中文），不用 Brodmann 编号；
+  // 先看分区自己所属的术语，再看它所在的 Harvard-Oxford 脑回的术语，都没有就用脑回的英文名
+  const isBA = t => /^Brodmann area/i.test(t.name) || t.aliases.some(x => /^BA ?\d+$/.test(x))
+  const label = t => [t.aliases.find(x => /^[A-Za-z0-9]{2,6}$/.test(x) && x !== x.toLowerCase()) ?? t.name, EN ? null : t.aliases.find(cjk)].filter(Boolean).join(' ')
+  let an = null
+  for (const [aid, q] of [[a.id, p], ...(by.HOCPAL && a.id !== 'HOCPAL' ? [['HOCPAL', by.HOCPAL]] : [])]) {
+    for (const t of termsOf[aid + ':' + q.id] ?? []) {
+      if (t.auto || isBA(t)) continue
+      const ds = t.defs.filter(d => d.atlas === aid && d.ids?.includes(q.id))
+      if (!ds.length) continue
+      // “精确”定义优先于“近似”（否则 6d 会被近似的 M1 定义抢走），同类里取范围最小的
+      const size = Math.min(...ds.map(d => d.ids.length)) + (ds.some(d => d.type === 'exact') ? 0 : 1e6)
+      if (!an || size < an.size) an = { t, size }
+    }
+    if (an) break
+  }
+  out.anat = an ? label(an.t) : by.HOCPAL && a.id !== 'HOCPAL' ? bare(by.HOCPAL.name) : null
   return out
 }
 
