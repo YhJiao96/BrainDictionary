@@ -27,9 +27,11 @@ Select text on any web page → right-click "View in BrainDict" (or press Alt+B)
 
 Installation (not on the Chrome Web Store yet, so it has to be loaded by hand):
 
-1. Download this repository (Code → Download ZIP and unzip, or `git clone`).
+1. Download `BrainDict-extension-x.y.z.zip` from [Releases](https://github.com/YhJiao96/BrainDict/releases/latest) and unzip it; you get a `BrainDict-extension` folder.
 2. Open `chrome://extensions` in Chrome and turn on "Developer mode" in the top-right corner.
-3. Click "Load unpacked" and choose the [extension](extension) folder of the repository.
+3. Click "Load unpacked" and choose that folder.
+
+To update the extension: download the new zip, unzip it over the old folder, then click "Reload" for the extension in `chrome://extensions`. (You can also use the [extension](extension) folder of the repository directly.)
 
 Notes:
 
@@ -38,7 +40,7 @@ Notes:
 - The first time it opens, about 11 MB of templates are downloaded; selecting new text afterwards does not reload the 3D view.
 - For local PDFs (`file://`), turn on "Allow access to file URLs" in the extension's details. The keyboard shortcut cannot read the selection in Chrome's built-in PDF viewer; use the context menu there.
 - The website uses the same compact layout in narrow windows (width < 760 px) or with `?compact=1`.
-- Current extension version: 0.3.0. New features of the website need no reinstall; only when the extension's own files change (the version number changes) do you need to download the repository again and click "Reload" for the extension in `chrome://extensions`.
+- Current extension version: 0.3.0. New features of the website need no reinstall; only when the extension's own files change (the version number changes) do you need to update it as described above.
 
 ## Running locally
 

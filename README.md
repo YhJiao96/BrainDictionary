@@ -27,9 +27,11 @@
 
 安装（未上架应用商店，需手动加载）：
 
-1. 下载本仓库（Code → Download ZIP 并解压，或 `git clone`）。
+1. 在 [Releases](https://github.com/YhJiao96/BrainDict/releases/latest) 下载 `BrainDict-extension-x.y.z.zip` 并解压，得到 `BrainDict-extension` 文件夹。
 2. Chrome 打开 `chrome://extensions`，右上角打开“开发者模式”。
-3. 点“加载已解压的扩展程序”，选仓库里的 [extension](extension) 文件夹。
+3. 点“加载已解压的扩展程序”，选这个文件夹。
+
+更新插件：下载新的 zip，解压后覆盖原文件夹，再在 `chrome://extensions` 里点这个插件的“重新加载”。（也可以直接用仓库里的 [extension](extension) 文件夹。）
 
 说明：
 
@@ -38,7 +40,7 @@
 - 首次打开要下载约 11 MB 的模板；之后选新的文字不会重新加载 3D。
 - 本地 PDF（`file://`）要在插件详情里打开“允许访问文件网址”；Chrome 内置 PDF 阅读器里快捷键读不到选区，请用右键菜单。
 - 网页版在窄窗口（宽度 < 760 px）或加 `?compact=1` 时也用同样的紧凑布局。
-- 当前插件版本 0.3.0。网页的新功能不需要重装插件；只有插件自身文件更新时（版本号变了），才需要重新下载仓库，并在 `chrome://extensions` 里点这个插件的“重新加载”。
+- 当前插件版本 0.3.0。网页的新功能不需要重装插件；只有插件自身文件更新时（版本号变了），才需要按上面的“更新插件”做一次。
 
 ## 本地使用
 
