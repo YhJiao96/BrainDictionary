@@ -108,6 +108,7 @@
   .rowb:hover { background: #f3f4f6; }
   .rowb.on { background: #dbeafe; color: #1e40af; }
   .rowb small { color: var(--muted); }
+  .cnt { display: inline-block; font-size: 11px; background: #fff7ed; color: #c2410c; border-radius: 3px; padding: 0 4px; margin-right: 3px; }
   .prob { display: inline-block; font-size: 11px; background: #ecfdf5; color: #047857; border-radius: 3px; padding: 0 4px; }
   .rowb .sub { color: var(--muted); font-size: 11px; line-height: 1.35; }
   .rowb { margin-top: 2px; }
@@ -1502,6 +1503,7 @@ function renderTracts() {
   const { cortical, deep } = ends ?? tractRes, nb = ends ? shownList().length : list.length
   const through = list.length && list.every(x => x.near === -1)
   const pc = v => el('span', { class: 'prob', title: L('人群概率：1065 名 HCP 被试中该束连到该分区的比例', 'Population probability: share of 1065 HCP subjects in whom the tract reaches the area') }, `${v}%`)
+  const cnt = n => el('span', { class: 'cnt', title: L('图中这一项的示意流线条数（每束只抽样了少量流线）', 'Number of sample streamlines drawn for this item (each bundle is only sparsely sampled)') }, L(`${n} 条`, `${n}`))
   const target = (t, note) => {
     const row = el('button', { class: 'rowb', 'data-k': t.a.id + ':' + t.p.id,
       onclick: () => {
@@ -1509,7 +1511,7 @@ function renderTracts() {
         hilite(t.a, t.p).then(() => row.classList.add('on'))
       },
       ondblclick: () => { clearHilite(false); go(parcelView(t.a, t.p)) },
-    }, t.p.name, ' ', el('small', {}, L(`${t.n} 条 `, `${t.n} `)), t.prob != null ? pc(t.prob) : null, el('small', {}, note(t)),
+    }, t.p.name, ' ', cnt(t.n), t.prob != null ? pc(t.prob) : null, el('small', {}, note(t)),
       t.info.parts.length ? el('div', { class: 'sub' }, t.info.parts.join(' · ')) : null)
     return row
   }
@@ -1517,7 +1519,7 @@ function renderTracts() {
   panel.replaceChildren(...[
     el('b', {}, L('纤维束', 'Tracts')), el('span', { class: 'hint' }, L(` ${list.length} 条示意流线${through ? '（经过此处）' : ''}`, ` ${list.length} sample streamlines${through ? ' (passing through)' : ''}`)),
     !list.length && !bundles.length ? el('div', { class: 'hint' }, L('图谱里没有流线到达这里。这份群体图谱只含主要的深部纤维束，短的皮层间联络纤维不在内。', 'No streamline of the atlas reaches this location. The population atlas contains only the major deep bundles, not short cortico-cortical association fibres.')) : null,
-    bundles.length ? el('div', { class: 'sect' }, L('所属纤维束', 'Bundles'), el('small', {}, L(' 条数 = 图中的示意流线；绿色百分数 = 人群概率。单击只看这一束', ' count = sample streamlines drawn; green % = population probability. Click to show one bundle only'))) : null,
+    bundles.length ? el('div', { class: 'sect' }, L('所属纤维束', 'Bundles'), el('small', {}, L(' 橙色 = 图中的示意流线条数；绿色 = 人群概率。单击只看这一束', ' orange = sample streamlines drawn; green = population probability. Click to show one bundle only'))) : null,
     bundles.map(b => el('button', { class: 'rowb' + (b.b === bundleOnly ? ' on' : ''), onclick: async e => {
       bundleOnly = bundleOnly === b.b ? null : b.b
       const res = tractRes
@@ -1527,7 +1529,7 @@ function renderTracts() {
       await paintEnds()                         // 终点区涂蓝；取消选中时清掉
       showFibers(T, shownList())
     }, 'data-b': b.b }, `${b.name}${b.hemi ? ` (${b.hemi})` : ''} `,
-      el('small', {}, b.n ? L(`${b.n} 条 `, `${b.n} `) : L('抽样流线未经过 ', 'no sampled streamline '), ),
+      b.n ? cnt(b.n) : el('small', {}, L('抽样流线未经过 ', 'no sampled streamline ')),
       b.prob != null ? pc(b.prob) : !b.tab ? el('small', { title: L('Yeh 2022 的束—分区概率表没有收录这条束，所以没有人群概率；流线本身来自同一份图谱', 'The tract-to-region table of Yeh 2022 does not include this bundle, so there is no population probability; the streamlines come from the same atlas') }, L('无概率数据', 'no probability data')) : null)),
     cortical.length ? el('div', { class: 'sect' }, ends ? L('这条束连到的皮层区（终点，图中蓝色）', 'Cortical areas this bundle reaches (end points, blue)') : L('皮层连接区', 'Connected cortical areas'), el('small', {}, L(' 单击只看两区之间的纤维，双击跳转', ' click to show only the fibres between the two; double-click to open'))) : null,
     cortical.map(t => target(t, t => ends ? (t.prob != null ? '' : L(' 按流线末端位置', ' by streamline end point')) : t.prob != null ? L(` 经 ${bname(t.via)}`, ` via ${bname(t.via)}`) : L(' 按距离推断（表中无此束）', ' inferred by distance (bundle not in the table)'))),
