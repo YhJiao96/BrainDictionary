@@ -2,10 +2,22 @@
 
 [中文](README.md) | English
 
-While reading a paper, paste a passage, a brain-region name or a coordinate, and see where it is on a 3D brain and on slices.
-At its core is a **dictionary of terms**: anatomical names and abbreviations → sets of atlas parcels or coordinate spheres. Every definition can produce a mask.
+**See where a brain region is while you read.**
 
-Use it online: <https://yhjiao96.github.io/BrainDict/?lang=en> (add `&q=left%20DLPFC` to open it with text already filled in)
+Reading a paper and not sure where "left DLPFC", "area 8Av" or (−38, 44, 26) actually is? Paste the sentence, a region name or a coordinate into BrainDict and it shows the location on a 3D brain and on MNI slices.
+
+👉 Use it online: <https://yhjiao96.github.io/BrainDict/?lang=en> (add `&q=left%20DLPFC` to open it with text already filled in)
+
+- **Recognises names, abbreviations and coordinates in pasted text**: DLPFC, sgACC, BA46, HCP-MMP areas such as 8Av, MNI or Talairach coordinates.
+- **Shows every definition side by side**: 10 atlases (Harvard-Oxford, Schaefer, HCP-MMP, Brainnetome, Brodmann, Julich-Brain, Melbourne subcortex, cerebellum, thalamic nuclei) plus published target coordinates — about 1,700 parcels and 680 terms; every definition can be exported as a mask.
+- **Tells you what a location is**: its parcel in each atlas, its network (Yeo 7, Cole-Anticevic), and BrainMap behavioral domains and paradigm classes.
+- **Tract tracing**: draws the white-matter bundles connected to a region (HCP-1065 atlas) and lists where they go.
+- **Scalp view**: projects a target onto the scalp, handy for TMS.
+- **Nothing to install, nothing uploaded**: it runs in the browser; there is also a Chrome extension (select text → right-click → view in a side panel).
+
+It is a reading aid, not an analysis tool: extents are approximate and tract end points are a rough indication (see "Known issues" below). Feedback and missing regions are welcome in the Issues.
+
+At its core is a **dictionary of terms**: anatomical names and abbreviations → sets of atlas parcels or coordinate spheres.
 
 The interface is available in Chinese and English. Use the 中文 / EN switch in the left panel; by default it follows the browser language, and `?lang=en` forces English.
 
