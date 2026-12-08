@@ -16,7 +16,10 @@
   aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column;
           min-height: 0; height: 100vh; }
   header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
-  h1 { font-size: 16px; margin: 0 0 8px; }
+  h1 { font-size: 16px; margin: 0; }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; min-height: 28px; }
+  #backtop { font-size: 13px; padding: 5px 12px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 3px #0003; }
+  #backtop[hidden] { display: none; }
   textarea { width: 100%; height: 92px; resize: vertical; padding: 8px 10px; border: 1px solid var(--line);
              border-radius: 6px; font: inherit; }
   textarea:focus { outline: 2px solid #fdba74; border-color: transparent; }
@@ -126,6 +129,7 @@
   body.compact aside { display: contents; }
   body.compact header { order: 1; background: var(--panel); padding: 8px 10px 6px; }
   body.compact header h1 { display: none; }
+  body.compact .top { margin-bottom: 6px; min-height: 0; }
   body.compact textarea { height: 52px; }
   body.compact main { order: 2; height: auto; grid-template-rows: 300px 190px; }
   body.compact.noslices main { grid-template-rows: 300px; }
@@ -142,7 +146,7 @@
 <body>
 <aside>
   <header>
-    <h1>BrainDict</h1>
+    <div class="top"><button id="backtop" class="backbtn" hidden></button><h1>BrainDict</h1></div>
     <textarea id="q" placeholder="粘贴文献里的一段话、脑区名或坐标。例如：left DLPFC (-38, 44, 26) and the sgACC"></textarea>
     <div class="row">
       <label>文中坐标</label>
@@ -959,7 +963,9 @@ seg('#tractsw', v => { tractOn = v === 'on'; applyView(view, lastFocus); updateT
 
 // ── 导航：点链接进入分区 / 网络 / 图谱，可逐级返回 ──
 const go = v => { nav.push(v); renderDetail(); $('#scroll').scrollTop = 0 }
-const back = () => { nav.pop(); renderDetail() }
+const back = () => { if (!nav.length) return; nav.pop(); renderDetail() }
+$('#backtop').addEventListener('click', () => back())
+addEventListener('keydown', e => { if (e.key === 'Escape' && nav.length && !/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName ?? '')) back() })
 const lk = (text, v) => el('a', { class: 'lk', href: '#', onclick: e => { e.preventDefault(); e.stopPropagation(); go(typeof v === 'function' ? v() : v) } }, text)
 // 可折叠的小节：默认只显示标题和一句摘要，点开看详细；展开 / 收起的状态记在浏览器里
 let openSec = {}
@@ -1035,14 +1041,19 @@ function run(resetActive = true) {
 function renderDetail() {
   const box = el('div'); $('#detail').replaceChildren(box)     // 过期的异步渲染只会写进已被换掉的 div
   const base = baseView(), v = nav.at(-1) ?? base
+  {                                          // 界面左上角的返回按钮：进入下一级后才出现，写明回到哪里
+    const b = $('#backtop'), prev = nav.length > 1 ? nav.at(-2) : base
+    b.hidden = !nav.length
+    b.textContent = L('← 返回', '← Back') + (prev ? ' ' + titleOf(prev) : '')
+    b.title = L('返回上一个页面（也可以按 Esc）', 'Back to the previous view (or press Esc)')
+  }
   if (!v) { draw(null); $('#hud3d').textContent = HUD3D; return }
   if (nav.length) {
     const chain = [...(base ? [base] : []), ...nav.slice(0, -1)]
     box.append(el('div', { class: 'nav' }, el('div', { class: 'crumbs' },
       chain.flatMap((c, i) => [i ? ' › ' : '', el('a', { class: 'lk', href: '#', onclick: e => {
         e.preventDefault(); nav.length = base ? i : i + 1; renderDetail()
-      } }, titleOf(c))]), ' › ', titleOf(v)),
-      el('button', { class: 'backbtn', title: L('返回上一个页面', 'Back to the previous view'), onclick: back }, L('← 返回', '← Back'))))
+      } }, titleOf(c))]), ' › ', titleOf(v))))
   }
   VIEWS[v.type](v, box)
 }
