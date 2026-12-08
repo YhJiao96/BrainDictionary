@@ -90,9 +90,11 @@
     <div id="found"></div>
     <div id="detail"></div>
   </div>
-  <footer>数据打开时从官方源在线读取，不随本页分发：MNI152NLin6Asym 与 fs_LR 模板、Harvard-Oxford 图谱来自
-    <a href="https://www.templateflow.org" target="_blank" rel="noopener">TemplateFlow</a>；Schaefer 2018 来自
-    <a href="https://github.com/ThomasYeoLab/CBIG" target="_blank" rel="noopener">CBIG</a>。显示用
+  <footer>数据打开时从各自的公开来源在线读取，不随本页分发：模板、Harvard-Oxford、丘脑核团来自
+    <a href="https://www.templateflow.org" target="_blank" rel="noopener">TemplateFlow</a>；Schaefer 来自
+    <a href="https://github.com/ThomasYeoLab/CBIG" target="_blank" rel="noopener">CBIG</a>；Melbourne 皮层下图谱来自
+    <a href="https://github.com/yetianmed/subcortex" target="_blank" rel="noopener">作者仓库</a>；Brodmann 来自
+    <a href="https://github.com/neurolabusc/MRIcron" target="_blank" rel="noopener">MRIcron</a>；HCP-MMP 来自公开镜像。显示用
     <a href="https://github.com/niivue/niivue" target="_blank" rel="noopener">NiiVue</a>。近似范围仅供阅读定位参考。</footer>
 </aside>
 <main>
@@ -158,23 +160,56 @@ async function gunzip(url) {
   const s = (await get(url)).body.pipeThrough(new DecompressionStream('gzip'))
   return new Response(s).arrayBuffer()
 }
-// 读 NIfTI-1 标签体积（与模板同网格）→ Uint16Array
-async function readLabelNifti(url) {
+// 读 NIfTI-1 标签体积 → 模板网格上的 Uint16Array。网格不同的图谱按仿射最近邻重采样；
+// 不分左右的图谱（lrOffset > 0）把 x > 0 的体素加上偏移，拆成左右两个分区。
+async function readLabelNifti(url, lrOffset = 0) {
   const buf = await gunzip(url), dv = new DataView(buf)
-  const dim = [1, 2, 3].map(i => dv.getInt16(40 + 2 * i, true))
-  if (dv.getInt32(0, true) !== 348 || dim[0] !== NX || dim[1] !== NY || dim[2] !== NZ) throw new Error('图谱网格与模板不一致：' + url)
-  const type = dv.getInt16(70, true), off = dv.getFloat32(108, true), n = NX * NY * NZ
-  const raw = buf.slice(off, off + n * (type === 2 ? 1 : 2))
-  if (type === 2) return Uint16Array.from(new Uint8Array(raw))
-  if (type === 4 || type === 512) return new Uint16Array(raw)
-  throw new Error('不支持的数据类型 ' + type)
+  if (dv.getInt32(0, true) !== 348) throw new Error('不是 NIfTI-1 文件：' + url)
+  const [sx, sy, sz] = [1, 2, 3].map(i => dv.getInt16(40 + 2 * i, true))
+  const type = dv.getInt16(70, true), off = dv.getFloat32(108, true), n = sx * sy * sz
+  const Arr = { 2: Uint8Array, 4: Int16Array, 512: Uint16Array, 8: Int32Array, 16: Float32Array }[type]
+  if (!Arr) throw new Error('不支持的数据类型 ' + type)
+  const src = new Arr(buf.slice(off, off + n * Arr.BYTES_PER_ELEMENT))
+  let M                                     // 源体素 → mm
+  if (dv.getInt16(254, true) > 0) M = [0, 1, 2].map(r => [0, 1, 2, 3].map(c => dv.getFloat32(280 + 16 * r + 4 * c, true)))
+  else M = [0, 1, 2].map(r => [0, 1, 2, 3].map(c => c === r ? dv.getFloat32(80 + 4 * r, true) : c === 3 ? dv.getFloat32(268 + 4 * r, true) : 0))
+  const out = new Uint16Array(NX * NY * NZ)
+  const same = sx === NX && sy === NY && sz === NZ && M.every((r, a) => r.every((v, b) => Math.abs(v - AFF[a][b]) < 1e-4))
+  if (same) for (let i = 0; i < n; i++) out[i] = Math.round(src[i])
+  else {
+    // 模板体素 (i,j,k) → mm → 源体素。这些图谱的仿射都是轴对齐的，逐轴求逆即可
+    if (M.some((r, a) => r.some((v, b) => b < 3 && b !== a && Math.abs(v) > 1e-6))) throw new Error('图谱带旋转，暂不支持：' + url)
+    const idx = [0, 1, 2].map(a => {
+      const len = [NX, NY, NZ][a], lim = [sx, sy, sz][a], t = new Int32Array(len)
+      for (let i = 0; i < len; i++) { const v = Math.round((i + ORG[a] - M[a][3]) / M[a][a]); t[i] = v >= 0 && v < lim ? v : -1 }
+      return t
+    })
+    for (let k = 0, o = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++, o++) {
+      const a = idx[0][i], b = idx[1][j], c = idx[2][k]
+      if (a >= 0 && b >= 0 && c >= 0) out[o] = Math.round(src[a + sx * (b + sy * c)])
+    }
+  }
+  if (lrOffset) for (let k = 0, o = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++, o++) {
+    if (out[o] && i + ORG[0] > 0) out[o] += lrOffset
+  }
+  return out
 }
-// 读 CIFTI-2 dlabel（fs_LR 32k 全顶点，左半球在前）→ Uint16Array
+// 读 CIFTI-2 dlabel（fs_LR 32k）→ 全顶点 Uint16Array（左半球在前；内侧壁没有数据的顶点为 0）
 async function readDlabel(url) {
   const buf = await (await get(url)).arrayBuffer(), dv = new DataView(buf)
+  if (dv.getInt32(0, true) !== 540 || dv.getInt16(12, true) !== 16) throw new Error('表面标签文件格式不符：' + url)
   const off = Number(dv.getBigInt64(168, true)), n = Number(dv.getBigInt64(16 + 8 * 6, true))
-  if (dv.getInt32(0, true) !== 540 || dv.getInt16(12, true) !== 16 || n !== 2 * NV) throw new Error('表面标签文件格式不符：' + url)
-  return Uint16Array.from(new Float32Array(buf.slice(off, off + 4 * n)))
+  const data = new Float32Array(buf.slice(off, off + 4 * n))
+  const xml = new TextDecoder().decode(new Uint8Array(buf, 552, dv.getInt32(544, true) - 8)).replace(/\0+$/, '')
+  const doc = new DOMParser().parseFromString(xml, 'application/xml'), out = new Uint16Array(2 * NV)
+  for (const bm of doc.querySelectorAll('BrainModel')) {
+    const st = bm.getAttribute('BrainStructure')
+    if (!/CORTEX_(LEFT|RIGHT)$/.test(st) || +bm.getAttribute('SurfaceNumberOfVertices') !== NV) continue
+    const base = st.endsWith('LEFT') ? 0 : NV, o = +bm.getAttribute('IndexOffset')
+    const verts = bm.querySelector('VertexIndices').textContent.trim().split(/\s+/)
+    for (let i = 0; i < verts.length; i++) out[base + +verts[i]] = Math.round(data[o + i])
+  }
+  return out
 }
 // 把体积标签采样到表面顶点：取最近的有标签体素（≤ 3 mm）
 function projectToSurface(lab, a) {
@@ -199,11 +234,14 @@ function projectToSurface(lab, a) {
 const volCache = {}, surfCache = {}, meshCache = {}
 const busy = msg => { const e = $('#busy'); e.textContent = msg ?? ''; e.hidden = !msg }
 function labelVol(id) {
-  if (!volCache[id]) { busy(`正在读取图谱 ${id}…`); volCache[id] = readLabelNifti(atlasById[id].vol_url).finally(() => busy()) }
+  const a = atlasById[id]
+  if (!a.vol_url) return Promise.resolve(null)          // 只有表面版本的图谱
+  if (!volCache[id]) { busy(`正在读取图谱 ${a.short}…`); volCache[id] = readLabelNifti(a.vol_url, a.lr_offset).finally(() => busy()) }
   return volCache[id]
 }
 const labelSurf = id => surfCache[id] ??= atlasById[id].surf_url
-  ? readDlabel(atlasById[id].surf_url) : labelVol(id).then(l => projectToSurface(l, atlasById[id]))
+  ? (busy(`正在读取图谱 ${atlasById[id].short}…`), readDlabel(atlasById[id].surf_url).finally(() => busy()))
+  : labelVol(id).then(l => projectToSurface(l, atlasById[id]))
 
 // 把某个分区的体素边界做成平滑网格（皮层下结构在 3D 里显示用）
 function parcelMesh(lab, id, rgba) {
@@ -333,18 +371,28 @@ async function draw(sel) {
   if (sel?.kind === 'parcels') {
     const a = atlasById[sel.atlas], ids = new Set(sel.ids)
     const lab = await labelVol(a.id)
-    for (let i = 0; i < lab.length; i++) if (ids.has(lab[i])) img[i] = 1
-    const ps = sel.ids.map(i => a.byId[i])
-    const w = ps.reduce((s, p) => s + p.vol, 0)
-    const cx = ps.reduce((s, p) => s + p.centroid[0] * p.vol, 0) / w
-    const ax = ps.reduce((s, p) => s + Math.abs(p.centroid[0]) * p.vol, 0) / w
+    if (lab) for (let i = 0; i < lab.length; i++) if (ids.has(lab[i])) img[i] = 1
+    const ps = sel.ids.map(i => a.byId[i]), size = p => p.vol || p.nvert
+    const w = ps.reduce((s, p) => s + size(p), 0)
+    const cx = ps.reduce((s, p) => s + p.centroid[0] * size(p), 0) / w
+    const ax = ps.reduce((s, p) => s + Math.abs(p.centroid[0]) * size(p), 0) / w
     const both = ps.some(p => p.hemi === 'L') && ps.some(p => p.hemi === 'R')
     focus = { x: cx, absx: ax, deep: a.kind === 'subcortical', both }
-    const big = ps.reduce((m, p) => p.vol > m.vol ? p : m)
-    goto = both ? ps.filter(p => p.hemi === 'L').reduce((m, p) => p.vol > m.vol ? p : m).c : big.c
+    const big = l => l.reduce((m, p) => size(p) > size(m) ? p : m)
+    goto = both ? big(ps.filter(p => p.hemi === 'L')).c : big(ps).c
     if (a.surf_method) {
       const sl = await labelSurf(a.id)
       for (let v = 0; v < NV; v++) { if (ids.has(sl[v])) surf.L[v] = 1; if (ids.has(sl[NV + v])) surf.R[v] = 1 }
+      // 只有表面版本的图谱：把选中顶点周围的体素涂上，在切片里显示成一条近似的皮层带
+      if (!lab) for (const h of ['L', 'R']) {
+        const p = cortex[h].pts
+        for (let v = 0; v < NV; v++) if (surf[h][v]) {
+          const [ci, cj, ck] = vox([p[3 * v], p[3 * v + 1], p[3 * v + 2]])
+          for (let k = ck - 1; k <= ck + 1; k++) for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+            if (inside(i, j, k)) img[i + j * NX + k * NX * NY] = 1
+          }
+        }
+      }
     }
     if (a.kind === 'subcortical') for (const p of ps) {
       const m = parcelMesh(lab, p.id, RED)
@@ -404,6 +452,13 @@ async function lookup(mm) {
   for (const a of dict.atlases) {
     const lab = await labelVol(a.id)
     let hit = null
+    if (!lab) {
+      const near = nearestVertex(mm), sl = await labelSurf(a.id)
+      const p = a.byId[sl[(near.hemi === 'L' ? 0 : NV) + near.v]]
+      if (p && near.dist <= 5) hit = { p, dist: near.dist <= 2 ? 0 : near.dist }
+      out.push({ atlas: a, ...(hit ?? { p: null }) })
+      continue
+    }
     if (inside(ci, cj, ck)) {
       const v = lab[ci + cj * NX + ck * NX * NY]
       if (a.byId[v]) hit = { p: a.byId[v], dist: 0 }
@@ -477,8 +532,11 @@ function parse(text) {
   // 同一术语、同一半球只留第一次出现
   const seen = new Set()
   return items.filter(it => {
-    const key = it.kind === 'coord' ? 'c' + it.raw : it.term.id + (it.hemi ?? '')
-    return seen.has(key) ? false : seen.add(key)
+    if (it.kind === 'coord') return seen.has('c' + it.raw) ? false : seen.add('c' + it.raw)
+    // 没写半球的重复出现（如括号里的缩写）并入前面那一次
+    if (seen.has(it.term.id + (it.hemi ?? '')) || (!it.hemi && seen.has(it.term.id))) return false
+    seen.add(it.term.id); seen.add(it.term.id + (it.hemi ?? ''))
+    return true
   })
 }
 
@@ -536,7 +594,7 @@ function run(resetActive = true) {
     if (f.parcels.length) {
       box.append(el('div', { class: 'sect' }, '名称相近的图谱分区'))
       box.append(el('div', { class: 'plist', style: 'max-height:none' }, f.parcels.map(({ a, p }) =>
-        el('button', { onclick: () => showParcel(a, p) }, `${p.name}  ·  ${a.id}`))))
+        el('button', { onclick: () => showParcel(a, p) }, `${p.name}  ·  ${a.short}`))))
     }
   }
   renderDetail()
@@ -561,7 +619,7 @@ async function renderDetail() {
     if (space === 'tal') rows.push(['换算成 MNI', `(${fmt(mm)}) — Lancaster 2007 变换，有几毫米误差`])
     rows.push(['到皮层表面', `${near.dist.toFixed(1)} mm（最近顶点在${HEMI_NAME[near.hemi]}半球）` + (near.dist > 8 ? '，位置较深，3D 里皮层已设为半透明' : '')])
     for (const h of await lookup(mm)) {
-      rows.push([h.atlas.id, !h.p ? '5 mm 内没有分区' : h.dist === 0 ? h.p.name : `不在分区内；最近：${h.p.name}（${h.dist.toFixed(1)} mm）`])
+      rows.push([h.atlas.short, !h.p ? '5 mm 内没有分区' : h.dist === 0 ? h.p.name : `不在分区内；最近：${h.p.name}（${h.dist.toFixed(1)} mm）`])
     }
     box.append(el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, v)))))
     return
@@ -580,8 +638,10 @@ async function renderDetail() {
     } else {
       const a = atlasById[d.atlas], ids = idsFor(d, hemi), ps = ids.map(i => a.byId[i])
       title = (d.label ? d.label + ' · ' : '') + a.name
-      sub.push(`${ps.length} 个分区，${(ps.reduce((s, p) => s + p.vol, 0) / 1000).toFixed(1)} cm³` +
+      const vol = ps.reduce((s, p) => s + p.vol, 0)
+      sub.push(`${ps.length} 个分区，` + (vol ? `${(vol / 1000).toFixed(1)} cm³` : `${ps.reduce((s, p) => s + p.nvert, 0)} 个表面顶点`) +
         (a.surf_method === 'projected' ? ' · 表面显示为体积投影' : ''))
+      if (a.note) sub.push('图谱说明：' + a.note)
       extra = el('details', { onclick: e => e.stopPropagation() }, el('summary', {}, '包含的分区'),
         el('div', { class: 'plist' }, ps.map(p => el('button', { onclick: () => showParcel(a, p) }, p.name))))
     }

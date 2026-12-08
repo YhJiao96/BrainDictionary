@@ -4,8 +4,8 @@
 #   name     规范名称
 #   aliases  缩写 / 同义词 / 中文名（匹配时不区分大小写）
 #   [[term.def]] 一个术语可以有多个并列定义，不强行合成一个：
-#     atlas + match   用正则匹配该图谱的分区名（HOCPAL / HOSPA 匹配去掉 Left/Right 后的名称；
-#                     Schaefer400 匹配完整名称）。匹配不到任何分区时 build 会报错。
+#     atlas + match   用正则匹配该图谱的分区名（不含左右；Schaefer400 匹配完整名称）。
+#                     可用图谱：HOCPAL、HOSPA、Schaefer400、HCPMMP、Brodmann、TianS4、ThalMIAL。匹配不到任何分区时 build 会报错。
 #     sphere + radius 以 MNI 坐标为球心的球（mm）
 #     type            exact = 图谱分区即该术语；approx = 近似范围；sphere = 文献坐标球
 #     note / source   说明与出处
@@ -65,6 +65,12 @@ aliases = ["DLPFC", "dlPFC", "dorsolateral PFC", "dorsolateral prefrontal", "背
   radius = 10
   type = "sphere"
   source = "Fox et al. 2012, Biol Psychiatry, Table 1"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(8C|8Av|i6-8|s6-8|SFL|8BL|9p|9a|8Ad|p9-46v|a9-46v|46|9-46d)$']
+  type = "approx"
+  note = "Glasser 2016 补充材料中归入背外侧前额叶区段的 13 个分区"
+  source = "Glasser et al. 2016, Nature"
 
 [[term]]
 name = "Ventrolateral prefrontal cortex"
@@ -117,6 +123,20 @@ aliases = ["dmPFC", "DMPFC", "dorsomedial PFC", "背内侧前额叶"]
   match = ['^Paracingulate Gyrus$']
   type = "approx"
   note = "仅以旁扣带回近似；额上回内侧面未包含"
+
+[[term]]
+name = "Medial prefrontal cortex"
+aliases = ["mPFC", "MPFC", "medial PFC", "medial prefrontal", "内侧前额叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Paracingulate Gyrus$', '^Frontal Medial Cortex$']
+  type = "approx"
+  note = "旁扣带回 + 额内侧皮层；额上回内侧面未包含"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(9m|8BM|10r|10v|d32|p32|s32)$']
+  type = "approx"
+  note = "内侧面的 9、8B、10、32 区；不含 24 区（ACC）和 25 区"
 
 [[term]]
 name = "Ventromedial prefrontal cortex"
@@ -210,6 +230,11 @@ aliases = ["ACC", "anterior cingulate", "anterior cingulate gyrus", "前扣带�
   atlas = "HOCPAL"
   match = ['^Cingulate Gyrus, anterior division$']
   type = "exact"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(a24|p24|a24pr|p24pr|33pr|a32pr|p32pr)$']
+  type = "approx"
+  note = "24 区、33 区及 32 区扣带部分；不含膝下的 25 区"
 
 [[term]]
 name = "Dorsal anterior cingulate cortex"
@@ -442,6 +467,11 @@ aliases = ["HPC", "hippocampi", "hippocampal", "海马"]
   atlas = "HOSPA"
   match = ['^Hippocampus$']
   type = "exact"
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^HIP-']
+  type = "exact"
+  note = "头（3 个亚区）+ 体 + 尾"
 
 [[term]]
 name = "Amygdala"
@@ -450,6 +480,11 @@ aliases = ["AMY", "amygdalae", "amygdalar", "杏仁核"]
   atlas = "HOSPA"
   match = ['^Amygdala$']
   type = "exact"
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['AMY$']
+  type = "exact"
+  note = "外侧 + 内侧两个亚区"
 
 [[term]]
 name = "Thalamus"
@@ -458,6 +493,16 @@ aliases = ["thalamic", "丘脑"]
   atlas = "HOSPA"
   match = ['^Thalamus$']
   type = "exact"
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^THA-']
+  type = "exact"
+  note = "8 个功能亚区"
+  [[term.def]]
+  atlas = "ThalMIAL"
+  match = ['.']
+  type = "exact"
+  note = "7 组核团合并"
 
 [[term]]
 name = "Caudate"
@@ -466,6 +511,10 @@ aliases = ["caudate nucleus", "尾状核"]
   atlas = "HOSPA"
   match = ['^Caudate$']
   type = "exact"
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^CAU-']
+  type = "exact"
 
 [[term]]
 name = "Putamen"
@@ -473,6 +522,10 @@ aliases = ["壳核"]
   [[term.def]]
   atlas = "HOSPA"
   match = ['^Putamen$']
+  type = "exact"
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^PUT-']
   type = "exact"
 
 [[term]]
@@ -483,6 +536,11 @@ aliases = ["pallidum", "GP", "苍白球"]
   match = ['^Pallidum$']
   type = "exact"
   note = "未区分内侧部（GPi）和外侧部（GPe）"
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['GP$']
+  type = "exact"
+  note = "前部 + 后部（不是 GPi / GPe 的划分）"
 
 [[term]]
 name = "Nucleus accumbens"
@@ -491,6 +549,11 @@ aliases = ["NAcc", "NAc", "accumbens", "伏隔核"]
   atlas = "HOSPA"
   match = ['^Accumbens$']
   type = "exact"
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^NAc-']
+  type = "exact"
+  note = "壳 + 核"
 
 [[term]]
 name = "Ventral striatum"
@@ -607,3 +670,104 @@ aliases = ["边缘网络"]
   match = ['_Limbic_']
   type = "exact"
   source = "Yeo et al. 2011 七网络划分"
+
+# ───────────── 皮层下细分 ─────────────
+[[term]]
+name = "Anterior hippocampus"
+aliases = ["hippocampal head", "aHPC", "anterior hippocampal", "海马头", "前海马"]
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^HIP-head']
+  type = "approx"
+  note = "海马头的 3 个亚区"
+
+[[term]]
+name = "Posterior hippocampus"
+aliases = ["pHPC", "posterior hippocampal", "后海马"]
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^HIP-body$', '^HIP-tail$']
+  type = "approx"
+  note = "海马体 + 尾"
+
+[[term]]
+name = "Hippocampal body"
+aliases = ["海马体部"]
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^HIP-body$']
+  type = "exact"
+
+[[term]]
+name = "Hippocampal tail"
+aliases = ["海马尾"]
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^HIP-tail$']
+  type = "exact"
+
+[[term]]
+name = "Nucleus accumbens shell"
+aliases = ["NAc shell", "NAcc shell", "accumbens shell", "伏隔核壳"]
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^NAc-shell$']
+  type = "exact"
+
+[[term]]
+name = "Nucleus accumbens core"
+aliases = ["NAc core", "NAcc core", "accumbens core", "伏隔核核心"]
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^NAc-core$']
+  type = "exact"
+
+[[term]]
+name = "Lateral amygdala"
+aliases = ["lAMY", "外侧杏仁核"]
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^lAMY$']
+  type = "exact"
+  note = "功能连接划分的外侧亚区，不等同于基底外侧核群（BLA）"
+
+[[term]]
+name = "Medial amygdala"
+aliases = ["mAMY", "内侧杏仁核"]
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^mAMY$']
+  type = "exact"
+  note = "功能连接划分的内侧亚区，不等同于中央内侧核群"
+
+[[term]]
+name = "Pulvinar"
+aliases = ["pulvinar nucleus", "丘脑枕"]
+  [[term.def]]
+  atlas = "ThalMIAL"
+  match = ['^pulvinar$']
+  type = "exact"
+
+[[term]]
+name = "Mediodorsal nucleus"
+aliases = ["mediodorsal thalamus", "MD thalamus", "MD nucleus", "mediodorsal thalamic nucleus", "背内侧核"]
+  [[term.def]]
+  atlas = "ThalMIAL"
+  match = ['^mediodorsal$']
+  type = "exact"
+
+[[term]]
+name = "Ventral anterior nucleus"
+aliases = ["VA nucleus", "VA thalamus", "ventral anterior thalamus", "腹前核"]
+  [[term.def]]
+  atlas = "ThalMIAL"
+  match = ['^ventral anterior$']
+  type = "exact"
+
+[[term]]
+name = "Ventrolateral nucleus"
+aliases = ["ventral lateral nucleus", "VL nucleus", "VL thalamus", "ventrolateral thalamus", "腹外侧核"]
+  [[term.def]]
+  atlas = "ThalMIAL"
+  match = ['^ventrolateral$']
+  type = "exact"

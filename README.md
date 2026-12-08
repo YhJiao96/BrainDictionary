@@ -21,8 +21,8 @@ python3 scripts/braindict.py export "DLPFC" --hemi L   # 每个定义导出一�
 
 ## 数据与许可
 
-仓库里**不含任何图谱或模板数据**。网页打开时由浏览器直接从官方源读取：模板和 Harvard-Oxford 来自
-TemplateFlow，Schaefer 2018 来自 CBIG 仓库；标签投影到表面、皮层下结构的 3D 网格都在浏览器里现算。
+仓库里**不含任何图谱或模板数据**。网页打开时由浏览器直接从官方源读取：模板、Harvard-Oxford、丘脑核团来自
+TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签投影到表面、皮层下结构的 3D 网格都在浏览器里现算。
 文字解析也在本地完成，粘贴的内容不会上传。`docs/vendor/niivue.js` 是 NiiVue 0.69.0（BSD-2-Clause）。
 这些数据源不可用时网页会无法加载。
 
@@ -46,11 +46,19 @@ TemplateFlow，Schaefer 2018 来自 CBIG 仓库；标签投影到表面、皮层
 
 ## 已收录
 
-| 图谱 | 体积 | 表面 |
-|---|---|---|
-| Harvard-Oxford 皮层（分左右，maxprob 25%） | 原生 | 由体积投影（最近的有标签体素，≤ 3 mm） |
-| Harvard-Oxford 皮层下（maxprob 25%） | 原生 | 不适用；3D 里显示为独立网格 |
-| Schaefer 2018（400 分区，7 网络） | TemplateFlow 的 MNI 版本 | 原生 fs_LR 32k（CBIG） |
+| 图谱 | 内容 | 体积 | 表面 | 来源 |
+|---|---|---|---|---|
+| Harvard-Oxford 皮层 | 48 个脑回 × 左右 | 原生 | 由体积投影 | TemplateFlow |
+| Harvard-Oxford 皮层下 | 丘脑、基底节、海马等 | 原生 | 3D 网格 | TemplateFlow |
+| Schaefer 2018 | 400 分区，7 网络 | MNI 版 | 原生 fs_LR | TemplateFlow / CBIG |
+| HCP-MMP 1.0（Glasser） | 180 分区 × 左右，如 8Av、9-46d、p32 | 无 | 原生 fs_LR | 公开镜像（官方为 BALSA） |
+| Brodmann | BA1–48（缺 12–16、31、33） | MRIcron 模板 | 由体积投影 | MRIcron 仓库 |
+| Melbourne 皮层下（Tian 2020，S4） | 54 个亚区：海马头 / 体 / 尾、丘脑、纹状体、杏仁核、苍白球、伏隔核壳 / 核 | 原生 | 3D 网格 | 作者仓库 |
+| 丘脑核团（Najdenovska 2018） | 7 组核团 × 左右 | MNI2009c | 3D 网格 | TemplateFlow |
+
+文中可以直接识别的写法：解剖名和缩写（mPFC、sgACC）、Brodmann 区（BA46、Brodmann area 46、area 46）、
+HCP-MMP 分区名（8Av、area 46、8A = 8Av + 8Ad）、皮层下亚区（NAc shell、pulvinar、THA-VPm）。
+纯数字或一两个字母的分区名（如 46、PF、H）必须带 “area” 前缀，避免误判。
 
 ## 已知问题
 
@@ -60,4 +68,7 @@ TemplateFlow，Schaefer 2018 来自 CBIG 仓库；标签投影到表面、皮层
   并用表里现有的 52 个名称逐条核对过顺序。
 - Schaefer 的体积版和表面版来自不同来源，命名版本不同（编号一致），统一用 CBIG 当前命名。
   把表面顶点直接采样到体积版，标签一致率约 81%。
+- HCP-MMP 只有表面版本：切片上显示的是表面顶点投出的近似条带，也不能导出体积 mask。
+- Brodmann 图谱是在单个模板脑上的近似划分；丘脑核团图谱原在 MNI152NLin2009cAsym 空间，有约 1–2 mm 偏差。
+- HCP-MMP 文件取自第三方公开仓库的镜像，该仓库变动时需要换地址。
 - 坐标识别会把形如 `n = 24, 12, 3` 的数字误认成坐标；缩写（如 SN）也可能有歧义。
