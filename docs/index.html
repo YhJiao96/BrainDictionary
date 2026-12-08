@@ -68,7 +68,10 @@
   canvas { width: 100%; height: 100%; display: block; outline: none; }
   .tools { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; z-index: 2; }
   .tools .seg button { padding: 3px 8px; }
-  #legend3d { position: absolute; right: 12px; top: 74px; z-index: 2; max-width: 290px; max-height: calc(100% - 120px); overflow-y: auto; font-size: 12px; line-height: 1.5; background: #ffffffe6;
+  #back3d { position: absolute; right: 12px; top: 74px; z-index: 3; font-size: 13px; padding: 5px 12px; box-shadow: 0 1px 3px #0003; }
+  #back3d[hidden] { display: none; }
+  body.compact #back3d { top: 64px; right: 6px; font-size: 12px; padding: 3px 9px; }
+  #legend3d { position: absolute; right: 12px; top: 108px; z-index: 2; max-width: 290px; max-height: calc(100% - 150px); overflow-y: auto; font-size: 12px; line-height: 1.5; background: #ffffffe6;
               border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
   #legend3d .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   #legend3d .k { color: var(--muted); }
@@ -193,6 +196,7 @@
       <div class="seg" id="tractsw"><button data-v="off" class="on">纤维束：关</button><button data-v="on">开</button></div>
     </div>
     <div id="busy" hidden></div>
+    <button id="back3d" class="backbtn" hidden></button>
     <div id="legend3d" hidden></div>
     <div class="hud" id="projinfo" hidden></div>
     <div class="hud" id="hud3d">fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放</div>
@@ -976,7 +980,8 @@ seg('#tractsw', v => { tractOn = v === 'on'; applyView(view, lastFocus); updateT
 const go = v => { nav.push(v); renderDetail(); $('#scroll').scrollTop = 0 }
 const back = () => { if (!nav.length) return; nav.pop(); renderDetail() }
 $('#backtop').addEventListener('click', () => back())
-addEventListener('keydown', e => { if (e.key === 'Escape' && nav.length && !/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName ?? '')) back() })
+$('#back3d').addEventListener('click', () => viewStep()?.run())
+addEventListener('keydown', e => { if (e.key === 'Escape' && !/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName ?? '')) viewStep()?.run() })
 const lk = (text, v) => el('a', { class: 'lk', href: '#', onclick: e => { e.preventDefault(); e.stopPropagation(); go(typeof v === 'function' ? v() : v) } }, text)
 // 可折叠的小节：默认只显示标题和一句摘要，点开看详细；展开 / 收起的状态记在浏览器里
 let openSec = {}
@@ -1056,8 +1061,9 @@ function renderDetail() {
     const b = $('#backtop'), prev = nav.length > 1 ? nav.at(-2) : base
     b.hidden = !nav.length
     b.textContent = L('← 返回', '← Back') + (prev ? ' ' + titleOf(prev) : '')
-    b.title = L('返回上一个页面（也可以按 Esc）', 'Back to the previous view (or press Esc)')
+    b.title = L('返回上一个脑区', 'Back to the previous region')
   }
+  syncBack3d()
   if (!v) { draw(null); $('#hud3d').textContent = HUD3D; return }
   if (nav.length) {
     const chain = [...(base ? [base] : []), ...nav.slice(0, -1)]
@@ -1467,8 +1473,24 @@ async function pickEnd(t) {
   const back = hiKey ? (R.by.get(hiKey) ?? []).filter(inB) : shownList()
   await showFibers(R.T, pickKey ? (R.by.get(pickKey) ?? []).filter(inB) : back)
 }
+// 3D 图右上角的返回：一步步退回上一个画面——点中的终点 → 这一束的全部终点 → 全部纤维束 → 上一个脑区
+function viewStep() {
+  const R = tractOn && tractRes && tractRes.sel === current ? tractRes : null
+  if (R && pickKey) return { tip: L('取消黄色标出的终点，回到这一束', 'Unmark the yellow end point, back to the bundle'), run: () => pickEnd(R.all.find(t => t.a.id + ':' + t.p.id === pickKey)) }
+  if (R && hiKey) return { tip: R.ends ? L('回到这一束的全部终点', 'Back to all end points of the bundle') : L('回到全部纤维束', 'Back to all tracts'),
+    run: () => R.ends ? paintEnds().then(() => showFibers(R.T, shownList())) : clearHilite() }
+  if (R && bundleOnly != null) return { tip: L('回到全部纤维束', 'Back to all tracts'), run: () => $('#tracts .rowb[data-b].on')?.click() }
+  if (nav.length) return { tip: L('返回上一个脑区', 'Back to the previous region'), run: back }
+  return null
+}
+function syncBack3d() {
+  const st = viewStep(), b = $('#back3d')
+  b.hidden = !st
+  if (st) { b.textContent = L('← 返回', '← Back'); b.title = st.tip + L('（也可以按 Esc）', ' (or press Esc)') }
+}
 // 3D 图右侧的图例：红 = 起点（当前选区），蓝 = 终点；终点名称可以点进去看该分区的说明
 function renderLegend() {
+  syncBack3d()
   const box = $('#legend3d'), R = tractRes
   const one = R && hiKey ? R.all.find(t => t.a.id + ':' + t.p.id === hiKey) : null
   if (!tractOn || !R || R.sel !== current || (!R.ends && !one)) { box.hidden = true; return }
