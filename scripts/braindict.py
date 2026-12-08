@@ -3,6 +3,7 @@
 
     python scripts/braindict.py fetch            下载模板和图谱到 data/raw/（不入库）
     python scripts/braindict.py build            生成 docs/data/dictionary.json（词典；不含任何图谱数据）
+    python scripts/braindict.py tracts           生成 docs/data/tracts.bin（HCP-1065 纤维束图谱的抽稀版）
     python scripts/braindict.py export "DLPFC" [--hemi L|R] [--out masks/]
                                                  把某个术语的每个定义导出为 NIfTI mask
 
@@ -52,6 +53,14 @@ FILES = {
     f"{MNI09}_res-01_atlas-MIAL67ThalamicNuclei_dseg.nii.gz": f"{TF}/{MNI09}/{MNI09}_res-01_atlas-MIAL67ThalamicNuclei_dseg.nii.gz",
     f"{MNI09}_atlas-MIAL67ThalamicNuclei_dseg.tsv": f"{TF}/{MNI09}/{MNI09}_atlas-MIAL67ThalamicNuclei_dseg.tsv",
     "brodmann.nii.gz": f"{GH}/neurolabusc/MRIcron/master/Resources/templates/brodmann.nii.gz",
+    # Brainnetome：体积版取自 DSI Studio 图谱库，表面版取自 Chinese HCP 仓库；行为域 / 范式画像在官网
+    "Brainnectome.nii.gz": f"{GH}/frankyeh/data-atlas/main/human/Brainnectome.nii.gz",
+    "Brainnectome.txt": f"{GH}/frankyeh/data-atlas/main/human/Brainnectome.txt",
+    "fsaverage.BN_Atlas.32k_fs_LR.dlabel.nii": f"{GH}/ChineseHCP/CHCP/main/share/Jiang_BN_Atlas/BN_Atlas_freesurfer/fsaverage/fsaverage_LR32k/fsaverage.BN_Atlas.32k_fs_LR.dlabel.nii",
+    # 体积版 HCP-MMP 来自 DSI Studio 的图谱仓库（ICBM152 2009a 空间；左 1–180，右 181–360）
+    "HCP-MMP.nii.gz": f"{GH}/frankyeh/data-atlas/main/human/HCP-MMP.nii.gz",
+    # Cole-Anticevic 网络划分：360 个 HCP-MMP 分区各属于 12 个网络中的哪一个（网页运行时读取）
+    "cortex_parcel_network_assignments.txt": f"{GH}/ColeLab/ColeAnticevicNetPartition/master/cortex_parcel_network_assignments.txt",
     # HCP-MMP1.0 的官方来源是 BALSA（需登录）；这里用 Yale 公开仓库里的同一文件（git-lfs）
     MMP_NAME: "https://media.githubusercontent.com/media/ULJ-Yale/library/master/data/parcellations/glasser_parcellation/" + MMP_NAME,
 }
@@ -60,6 +69,7 @@ FILES = {
 #   dseg        体积标签文件（None = 只有表面版本）
 #   names       分区名来源：tsv 文件 / txt（每行一个）/ "ba"（按数值生成）/ "cifti"（dlabel 的标签表）
 #   value_offset  体积里的值 = 名称表 index + offset
+#   remap       "swap180"：体积文件里左 1–180、右 181–360，而表面文件相反，统一成表面文件的编号
 #   lr_offset   图谱不分左右时，把 x > 0 的体素加上这个偏移，拆成左右两个分区
 #   surf        表面标签："native"（dlabel 文件，见 dlabel）/ "projected"（由体积投影）/ None
 ATLASES = {
@@ -70,7 +80,7 @@ ATLASES = {
         citation="Desikan et al. 2006; Makris et al. 2006; Frazier et al. 2005; Goldstein et al. 2007",
         license="随 FSL 分发，条款见 FSL 许可；使用时从 TemplateFlow 读取"),
     "HOSPA": dict(
-        name="Harvard-Oxford 皮层下（maxprob 25%）", short="Harvard-Oxford", kind="subcortical",
+        name="Harvard-Oxford 皮层下（maxprob 25%）", short="HO 皮层下", kind="subcortical",
         dseg=f"{MNI}_res-01_atlas-HOSPA_desc-th25_dseg.nii.gz", names=f"{MNI}_atlas-HOSPA_dseg.tsv",
         skip=r"Background|Cerebral White Matter|Cerebral Cortex",
         citation="同 Harvard-Oxford 皮层图谱",
@@ -84,10 +94,19 @@ ATLASES = {
         license="MIT（CBIG 仓库）；使用时从 TemplateFlow / CBIG 读取"),
     "HCPMMP": dict(
         name="HCP-MMP 1.0（Glasser 360 分区）", short="HCP-MMP", kind="cortical",
-        dseg=None, names="cifti", surf="native", dlabel=MMP_NAME,
-        note="只有表面版本；切片上显示的是表面顶点投出的近似条带",
+        dseg="HCP-MMP.nii.gz", remap="swap180", names="cifti", surf="native", dlabel=MMP_NAME,
+        note="表面版是原生数据；体积版是投到 ICBM152 2009a 模板上的近似版本（来自 DSI Studio 图谱库）",
         citation="Glasser et al. 2016, Nature",
         license="HCP 开放数据使用条款；使用时从公开仓库读取"),
+    "Brainnetome": dict(
+        name="Brainnetome（Fan 2016，246 分区）", short="Brainnetome", kind="mixed",
+        dseg="Brainnectome.nii.gz", names="Brainnectome.txt", surf="native", dlabel="fsaverage.BN_Atlas.32k_fs_LR.dlabel.nii",
+        surf_remap="mod210",      # 表面文件里右半球的编号 = 分区号 + 210
+        bd_url="https://atlas.brainnetome.org/js/bnatlasviewer/BDf_FDR05.json",
+        pc_url="https://atlas.brainnetome.org/js/bnatlasviewer/PCf_FDR05.json",
+        note="210 个皮层分区 + 36 个皮层下分区；每个分区带 BrainMap 行为域和范式类别画像",
+        citation="Fan et al. 2016, Cereb Cortex",
+        license="Brainnetome Center：非商业使用，需署名并以相同方式共享；使用时从公开仓库和官网读取"),
     "Brodmann": dict(
         name="Brodmann 分区（MRIcron 模板）", short="Brodmann", kind="cortical",
         dseg="brodmann.nii.gz", names="ba", lr_offset=100, surf="projected",
@@ -167,6 +186,8 @@ def load_volume(aid):
     if img.shape != shape or not np.allclose(img.affine, affine):
         m = np.linalg.inv(img.affine) @ affine           # 模板体素 → 源体素
         vol = ndimage.affine_transform(vol, m[:3, :3], offset=m[:3, 3], output_shape=shape, order=0)
+    if a.get("remap") == "swap180":
+        vol = np.where(vol == 0, 0, np.where(vol <= 180, vol + 180, vol - 180)).astype(np.uint16)
     if a.get("lr_offset"):
         x = np.arange(shape[0]) + affine[0, 3]
         right = (x > 0)[:, None, None] & (vol > 0)
@@ -218,6 +239,11 @@ def read_names(aid, present):
         for k, n in sorted(table.items()):
             m = re.fullmatch(r"([LR])_(.+)_ROI", n)
             out.append((k, f"{m.group(2)} ({m.group(1)})", m.group(2), m.group(1)))
+    elif src == "Brainnectome.txt":
+        for line in (RAW / src).read_text().splitlines():
+            i, n = line.split()[:2]
+            if m := re.fullmatch(r"(.+)_([LR])", n):
+                out.append((int(i), f"{m.group(1)} ({m.group(2)})", m.group(1), m.group(2)))
     elif src.endswith(".txt"):
         for i, n in enumerate((RAW / src).read_text().split()):
             m = re.fullmatch(r"(.+)-([lr])h", n)
@@ -261,6 +287,8 @@ def read_atlas(aid, pts):
     surf = None
     if a.get("surf") == "native":
         surf, _ = read_dlabel(a["dlabel"])
+        if a.get("surf_remap") == "mod210":
+            surf = np.where(surf > 210, surf - 210, surf).astype(np.uint16)
     elif a.get("surf") == "projected":
         surf = surface_projected(vol, affine, pts)
     present = set(np.unique(vol if vol is not None else surf).tolist()) - {0}
@@ -284,6 +312,8 @@ def read_atlas(aid, pts):
         p["centroid"] = [round(float(v), 1) for v in cen]
         if surf is not None:
             p["nvert"] = int((surf == pid).sum())
+            if a["kind"] == "mixed" and p["nvert"] == 0:
+                p["sub"] = True          # 混合图谱里的皮层下分区
         parcels.append(p)
     return vol, surf, parcels
 
@@ -387,6 +417,11 @@ def build_terms(P):
             T.add(f"area {k}", [k, f"{k} area"], [pdef("HCPMMP", sum((mmp[b] for b in members), []),
                   label="、".join(sorted(members)), note=f"HCP-MMP 中 {k} 的亚区合并")], auto=True)
 
+    # Brainnetome 分区名（A8m、A9/46d、rHipp …）；太短或纯字母的加 “BN ” 前缀
+    for base, ids in groups("Brainnetome").items():
+        ok = bare_ok(base) and bool(re.search(r"[a-z]", base)) and bool(re.search(r"[A-Z0-9]", base))
+        T.add(base if ok else f"BN {base}", [f"BN {base}"], [pdef("Brainnetome", ids, label=f"{base} 分区")], auto=True)
+
     # 其余图谱：分区名直接成为术语
     for aid in ("HOCPAL", "HOSPA", "TianS4", "ThalMIAL"):
         for base, ids in groups(aid).items():
@@ -395,15 +430,46 @@ def build_terms(P):
     return T.terms
 
 
+# ───────────────────────── 网络归属 ─────────────────────────
+# Yeo 7 网络：Schaefer 分区名里的网络缩写 → 词典里的术语名（terms.toml）
+YEO7 = {
+    "Vis": "Visual network", "SomMot": "Somatomotor network", "DorsAttn": "Dorsal attention network",
+    "SalVentAttn": "Salience / ventral attention network", "Limbic": "Limbic network",
+    "Cont": "Frontoparietal control network", "Default": "Default mode network",
+}
+# Cole-Anticevic 12 网络的编号（network_labelfile.txt）
+COLE12 = {1: "Visual1", 2: "Visual2", 3: "Somatomotor", 4: "Cingulo-Opercular", 5: "Dorsal-attention", 6: "Language",
+          7: "Frontoparietal", 8: "Auditory", 9: "Default", 10: "Posterior-Multimodal", 11: "Ventral-Multimodal",
+          12: "Orbito-Affective"}
+
+
+def yeo_overlap(P, S):
+    """每个皮层分区落在 Yeo 7 网络各占多少（按 fs_LR 顶点数，用 Schaefer 400 的网络标签）。"""
+    net_of = {p["id"]: p["name"].split("_")[2] for p in P["Schaefer400"]}
+    keys = list(YEO7)
+    vnet = np.array([keys.index(net_of[v]) + 1 if v in net_of else 0 for v in range(int(S["Schaefer400"].max()) + 1)])[S["Schaefer400"]]
+    for aid, surf in S.items():
+        if surf is None:
+            continue
+        for p in P[aid]:
+            c = np.bincount(vnet[surf == p["id"]], minlength=len(keys) + 1)[1:]
+            if c.sum():
+                pct = 100 * c / c.sum()
+                p["yeo"] = [[keys[i], int(round(pct[i]))] for i in np.argsort(-pct) if pct[i] >= 10]
+
+
 # ───────────────────────── build ─────────────────────────
 def build(_args):
     OUT.mkdir(parents=True, exist_ok=True)
     shape, affine = template()
     pts = load_surface()
-    atlases, P = [], {}
+    atlases, P, S = [], {}, {}
     for aid, a in ATLASES.items():
         vol, surf, parcels = read_atlas(aid, pts)
-        P[aid] = parcels
+        P[aid], S[aid] = parcels, surf
+    yeo_overlap(P, S)
+    for aid, a in ATLASES.items():
+        parcels, surf = P[aid], S[aid]
         msg = f"图谱 {aid}：{len(parcels)} 个分区"
         if surf is not None:
             msg += f"；表面 {(surf > 0).mean():.0%} 顶点有标签，无顶点的分区 {sum(p['nvert'] == 0 for p in parcels)} 个"
@@ -412,7 +478,9 @@ def build(_args):
         atlases.append(dict(
             id=aid, name=a["name"], short=a["short"], kind=a["kind"], note=a.get("note", ""),
             citation=a["citation"], license=a["license"],
-            vol_url=FILES[a["dseg"]] if a["dseg"] else None, lr_offset=a.get("lr_offset", 0),
+            vol_url=FILES[a["dseg"]] if a["dseg"] else None, lr_offset=a.get("lr_offset", 0), remap=a.get("remap", ""),
+            net_url=FILES["cortex_parcel_network_assignments.txt"] if aid == "HCPMMP" else None,
+            bd_url=a.get("bd_url"), pc_url=a.get("pc_url"), surf_remap=a.get("surf_remap", ""),
             surf_method=a.get("surf"), surf_url=FILES[a["dlabel"]] if a.get("surf") == "native" else None,
             parcels=[{k: v for k, v in p.items() if k != "base"} for p in parcels]))
 
@@ -429,10 +497,90 @@ def build(_args):
                    affine=np.asarray(affine).tolist(), surface="fsLR 32k (midthickness)", nvert_hemi=NVERT),
         sources=dict(t1=FILES[f"{MNI}_res-01_T1w.nii.gz"],
                      surf={h: FILES[f"tpl-fsLR_den-32k_hemi-{h}_midthickness.surf.gii"] for h in "LR"}),
-        atlases=atlases, terms=terms)
+        networks=dict(yeo7=YEO7, cole12=COLE12), atlases=atlases, terms=terms)
     (OUT / "dictionary.json").write_text(json.dumps(dic, ensure_ascii=False, separators=(",", ":")))
     print(f"词典：{len(terms)} 个术语（人工 {sum(not t.get('auto') for t in terms)}），"
           f"{sum(len(a['parcels']) for a in atlases)} 个图谱分区 → {OUT}")
+
+
+# ───────────────────────── 纤维束 ─────────────────────────
+HCP1065 = "https://github.com/frankyeh/data-atlas/releases/download/hcp1065/hcp1065_avg_tracts_tt.zip"
+TRACT_NAMES = {
+    "AF": "Arcuate Fasciculus", "C_FPH": "Cingulum (Frontal–Parahippocampal)", "C_FP": "Cingulum (Frontal–Parietal)",
+    "C_PHP": "Cingulum (Parahippocampal–Parietal)", "C_PH": "Cingulum (Parahippocampal)", "C_PO": "Cingulum (Parolfactory)",
+    "EMC": "Extreme Capsule", "FAT": "Frontal Aslant Tract", "IFOF": "Inferior Fronto-Occipital Fasciculus",
+    "ILF": "Inferior Longitudinal Fasciculus", "MdLF": "Middle Longitudinal Fasciculus", "PAT": "Parietal Aslant Tract",
+    "SLF1": "Superior Longitudinal Fasciculus I", "SLF2": "Superior Longitudinal Fasciculus II",
+    "SLF3": "Superior Longitudinal Fasciculus III", "UF": "Uncinate Fasciculus", "VOF": "Vertical Occipital Fasciculus",
+    "CB": "Cerebellum", "ICP": "Inferior Cerebellar Peduncle", "MCP": "Middle Cerebellar Peduncle",
+    "SCP": "Superior Cerebellar Peduncle", "V": "Vermis", "AC": "Anterior Commissure", "CC": "Corpus Callosum",
+    "AR": "Acoustic Radiation", "CBT": "Corticobulbar Tract", "CPT_F": "Corticopontine Tract (Frontal)",
+    "CPT_O": "Corticopontine Tract (Occipital)", "CPT_P": "Corticopontine Tract (Parietal)", "CST": "Corticospinal Tract",
+    "CS_A": "Corticostriatal Tract (Anterior)", "CS_P": "Corticostriatal Tract (Posterior)",
+    "CS_S": "Corticostriatal Tract (Superior)", "DRTT": "Dentatorubrothalamic Tract", "F": "Fornix",
+    "ML": "Medial Lemniscus", "OR": "Optic Radiation", "RST": "Reticulospinal Tract",
+    "TR_A": "Thalamic Radiation (Anterior)", "TR_P": "Thalamic Radiation (Posterior)", "TR_S": "Thalamic Radiation (Superior)",
+}
+TRACT_K = 24        # 每条流线重采样成多少个点
+TRACT_N = 300       # 每个纤维束最多保留多少条流线（胼胝体多留一些）
+
+
+def read_tt(raw):
+    """读 DSI Studio 的 TinyTrack（.tt.gz）：返回 MNI 毫米坐标的流线列表。"""
+    import gzip, io
+    import scipy.io as sio
+    m = sio.loadmat(io.BytesIO(gzip.decompress(raw)))
+    T = m["trans_to_mni"].reshape(4, 4).astype(float)
+    buf = m["track"].astype(np.uint8).tobytes()
+    out, i = [], 0
+    while i < len(buf):
+        n = int.from_bytes(buf[i:i + 4], "little")          # 坐标个数 = 点数 × 3
+        first = np.frombuffer(buf, "<i4", 3, i + 4)
+        delta = np.frombuffer(buf, "i1", n - 3, i + 16).reshape(-1, 3)
+        pts = np.vstack([first, first + np.cumsum(delta, axis=0)]) / 32.0
+        out.append(pts @ T[:3, :3].T + T[:3, 3])
+        i += n + 13
+    return out
+
+
+def tracts(_args):
+    """把 HCP-1065 群体纤维束图谱（Yeh 2022，CC BY-SA 4.0）抽稀成网页用的小文件。"""
+    import zipfile
+    src = RAW / "hcp1065" / "tt.zip"
+    if not src.exists():
+        src.parent.mkdir(parents=True, exist_ok=True)
+        print("下载 HCP-1065 纤维束图谱（约 150 MB）")
+        with urllib.request.urlopen(HCP1065, timeout=600) as r, open(src, "wb") as f:
+            shutil.copyfileobj(r, f)
+    rng = np.random.default_rng(1065)
+    z = zipfile.ZipFile(src)
+    bundles, chunks, start = [], [], 0
+    for name in sorted(z.namelist()):
+        if not name.endswith(".tt.gz") or name.startswith("cranial"):
+            continue
+        group, stem = name.split("/")[0], name.split("/")[1][:-6]
+        base, hemi = (stem[:-2], stem[-1]) if stem[-2:] in ("_L", "_R") else (stem, None)
+        sl = read_tt(z.read(name))
+        keep = min(len(sl), TRACT_N * (3 if base == "CC" else 1))
+        pick = rng.choice(len(sl), keep, replace=False)
+        arr = np.empty((keep, TRACT_K, 3), np.float32)
+        for j, i in enumerate(pick):
+            p = sl[i]
+            d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+            t = np.linspace(0, d[-1], TRACT_K)
+            arr[j] = np.stack([np.interp(t, d, p[:, c]) for c in range(3)], axis=1)
+        chunks.append(arr)
+        bundles.append(dict(id=stem, name=TRACT_NAMES[base], hemi=hemi, group=group, start=start, count=keep, total=len(sl)))
+        start += keep
+        print(f"  {stem:8s} {len(sl):6d} → {keep}")
+    allpts = np.concatenate(chunks)
+    np.rint(allpts * 10).astype("<i2").tofile(OUT / "tracts.bin")       # 0.1 mm 精度
+    meta = dict(points_per_streamline=TRACT_K, scale=0.1, n=int(start), bundles=bundles,
+                source="HCP-1065 Population-Averaged Tractography Atlas (Yeh 2022, Nat Commun)",
+                license="CC BY-SA 4.0；数据源自 Human Connectome Project（WU-Minn HCP 开放数据使用条款）",
+                note="每个纤维束随机抽取部分流线并重采样，仅用于示意")
+    (OUT / "tracts.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
+    print(f"共 {start} 条流线，{len(bundles)} 个纤维束 → {OUT / 'tracts.bin'}（{(OUT / 'tracts.bin').stat().st_size / 1e6:.1f} MB）")
 
 
 # ───────────────────────── export ─────────────────────────
@@ -476,6 +624,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("fetch").set_defaults(fn=fetch)
     sub.add_parser("build").set_defaults(fn=build)
+    sub.add_parser("tracts").set_defaults(fn=tracts)
     e = sub.add_parser("export")
     e.add_argument("term")
     e.add_argument("--hemi", choices=["L", "R"])

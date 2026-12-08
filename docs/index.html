@@ -70,6 +70,29 @@
   .view + .view .hud { background: rgba(0,0,0,.6); color: #e5e7eb; top: 8px; bottom: auto; left: 12px; right: auto; }
   #busy { position: absolute; top: 44px; left: 12px; z-index: 3; font-size: 12px; background: #fff7ed; color: var(--accent);
           border: 1px solid #fdba74; border-radius: 4px; padding: 1px 8px; }
+  .nav { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  a.lk { color: var(--sphere); text-decoration: none; cursor: pointer; }
+  a.lk:hover { text-decoration: underline; }
+  .chips a.lk { border: 1px solid var(--line); border-radius: 14px; padding: 2px 10px; font-size: 13px; background: #fff; }
+  .show { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .show label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+  .show input { margin: 0; }
+  .pct { color: var(--muted); }
+  .n { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .sect small { opacity: .8; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { font-size: 12px; background: #f3f4f6; border-radius: 4px; padding: 0 6px; }
+  .tag small { color: var(--muted); }
+  #tracts { position: absolute; top: 44px; right: 12px; width: 236px; max-height: calc(100% - 84px); overflow-y: auto; z-index: 2;
+            background: rgba(255,255,255,.93); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  #tracts .sect { margin: 8px 0 2px; }
+  #tracts .hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
+  #tracts span.hint { margin: 0; }
+  .rowb { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 2px 4px; border-radius: 4px;
+          font: inherit; font-size: 12px; cursor: pointer; color: var(--ink); user-select: none; }
+  .rowb:hover { background: #f3f4f6; }
+  .rowb.on { background: #dbeafe; color: #1e40af; }
+  .rowb small { color: var(--muted); }
   #loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255,255,255,.9);
              z-index: 5; color: var(--muted); }
 </style>
@@ -88,14 +111,18 @@
   </header>
   <div id="scroll">
     <div id="found"></div>
+    <div class="show" id="show"></div>
     <div id="detail"></div>
   </div>
-  <footer>数据打开时从各自的公开来源在线读取，不随本页分发：模板、Harvard-Oxford、丘脑核团来自
+  <footer><details><summary>数据来源与许可</summary>数据打开时从各自的公开来源在线读取，不随本页分发：模板、Harvard-Oxford、丘脑核团来自
     <a href="https://www.templateflow.org" target="_blank" rel="noopener">TemplateFlow</a>；Schaefer 来自
     <a href="https://github.com/ThomasYeoLab/CBIG" target="_blank" rel="noopener">CBIG</a>；Melbourne 皮层下图谱来自
     <a href="https://github.com/yetianmed/subcortex" target="_blank" rel="noopener">作者仓库</a>；Brodmann 来自
-    <a href="https://github.com/neurolabusc/MRIcron" target="_blank" rel="noopener">MRIcron</a>；HCP-MMP 来自公开镜像。显示用
-    <a href="https://github.com/niivue/niivue" target="_blank" rel="noopener">NiiVue</a>。近似范围仅供阅读定位参考。</footer>
+    <a href="https://github.com/neurolabusc/MRIcron" target="_blank" rel="noopener">MRIcron</a>；HCP-MMP 来自公开镜像，其网络归属来自
+    <a href="https://github.com/ColeLab/ColeAnticevicNetPartition" target="_blank" rel="noopener">Cole-Anticevic 网络划分</a>；Brainnetome 图谱及其行为域 / 范式类别画像来自
+    <a href="https://atlas.brainnetome.org" target="_blank" rel="noopener">Brainnetome Center</a>（表面版取自 CHCP 仓库）。纤维束为
+    <a href="https://brain.labsolver.org/hcp_trk_atlas.html" target="_blank" rel="noopener">HCP-1065 群体纤维束图谱</a>（Yeh 2022）的抽样简化版，CC BY-SA 4.0，原始数据来自 Human Connectome Project（WU-Minn Consortium）。显示用
+    <a href="https://github.com/niivue/niivue" target="_blank" rel="noopener">NiiVue</a>。</details>近似范围仅供阅读定位参考。</footer>
 </aside>
 <main>
   <div class="view">
@@ -106,7 +133,9 @@
         <button data-v="latR">右外侧</button><button data-v="medR">右内侧</button><button data-v="top">顶</button><button data-v="front">前</button>
       </div>
       <div class="seg" id="xray"><button data-v="auto" class="on">皮层：自动</button><button data-v="solid">实心</button><button data-v="glass">半透明</button></div>
+      <div class="seg" id="tractsw"><button data-v="off" class="on">纤维束：关</button><button data-v="on">开</button></div>
     </div>
+    <div id="tracts" hidden></div>
     <div id="busy" hidden></div>
     <div class="hud" id="hud3d">fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放</div>
     <canvas id="gl3d"></canvas>
@@ -162,7 +191,7 @@ async function gunzip(url) {
 }
 // 读 NIfTI-1 标签体积 → 模板网格上的 Uint16Array。网格不同的图谱按仿射最近邻重采样；
 // 不分左右的图谱（lrOffset > 0）把 x > 0 的体素加上偏移，拆成左右两个分区。
-async function readLabelNifti(url, lrOffset = 0) {
+async function readLabelNifti(url, lrOffset = 0, remap = '') {
   const buf = await gunzip(url), dv = new DataView(buf)
   if (dv.getInt32(0, true) !== 348) throw new Error('不是 NIfTI-1 文件：' + url)
   const [sx, sy, sz] = [1, 2, 3].map(i => dv.getInt16(40 + 2 * i, true))
@@ -189,6 +218,8 @@ async function readLabelNifti(url, lrOffset = 0) {
       if (a >= 0 && b >= 0 && c >= 0) out[o] = Math.round(src[a + sx * (b + sy * c)])
     }
   }
+  // HCP-MMP 体积版左半球是 1–180、右半球是 181–360，和表面版相反，这里对调
+  if (remap === 'swap180') for (let o = 0; o < out.length; o++) if (out[o]) out[o] += out[o] <= 180 ? 180 : -180
   if (lrOffset) for (let k = 0, o = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++, o++) {
     if (out[o] && i + ORG[0] > 0) out[o] += lrOffset
   }
@@ -236,11 +267,15 @@ const busy = msg => { const e = $('#busy'); e.textContent = msg ?? ''; e.hidden 
 function labelVol(id) {
   const a = atlasById[id]
   if (!a.vol_url) return Promise.resolve(null)          // 只有表面版本的图谱
-  if (!volCache[id]) { busy(`正在读取图谱 ${a.short}…`); volCache[id] = readLabelNifti(a.vol_url, a.lr_offset).finally(() => busy()) }
+  if (!volCache[id]) { busy(`正在读取图谱 ${a.short}…`); volCache[id] = readLabelNifti(a.vol_url, a.lr_offset, a.remap).finally(() => busy()) }
   return volCache[id]
 }
 const labelSurf = id => surfCache[id] ??= atlasById[id].surf_url
-  ? (busy(`正在读取图谱 ${atlasById[id].short}…`), readDlabel(atlasById[id].surf_url).finally(() => busy()))
+  ? (busy(`正在读取图谱 ${atlasById[id].short}…`), readDlabel(atlasById[id].surf_url).then(s => {
+      // Brainnetome 表面文件里右半球的编号 = 分区号 + 210
+      if (atlasById[id].surf_remap === 'mod210') for (let i = 0; i < s.length; i++) if (s[i] > 210) s[i] -= 210
+      return s
+    }).finally(() => busy()))
   : labelVol(id).then(l => projectToSurface(l, atlasById[id]))
 
 // 把某个分区的体素边界做成平滑网格（皮层下结构在 3D 里显示用）
@@ -295,14 +330,17 @@ const GRAY = [232, 230, 225, 255]
 $('#loading').textContent = '正在从 TemplateFlow 读取 fs_LR 表面…'
 await nv3.loadMeshes(['L', 'R'].map(h => ({
   url: dict.sources.surf[h], rgba255: GRAY,
-  layers: [{ url: `data/zeros_${h}.shape.gii`, colormap: 'red', cal_min: 0.5, cal_max: 1, opacity: 1 }],
+  layers: [{ url: `data/zeros_${h}.shape.gii`, colormap: 'red', cal_min: 0.5, cal_max: 1, opacity: 1 },
+           { url: `data/zeros_${h}.shape.gii`, colormap: 'blue', cal_min: 0.5, cal_max: 1, opacity: 1 }],
 })))
 const cortex = { L: nv3.meshes[0], R: nv3.meshes[1] }
 for (const m of Object.values(cortex)) {
-  const l = m.layers[0]
-  Object.assign(l, { cal_min: 0.5, cal_max: 1, global_min: 0, global_max: 1, colorbarVisible: false })
-  l.values = new Float32Array(NV)
+  for (const l of m.layers) {            // 第 0 层：当前选区（红）；第 1 层：连接区轮廓（蓝）
+    Object.assign(l, { cal_min: 0.5, cal_max: 1, global_min: 0, global_max: 1, colorbarVisible: false })
+    l.values = new Float32Array(NV)
+  }
 }
+const BLUE = [37, 99, 235, 255]
 nv3.opts.isColorbar = false
 
 const nv2 = new Niivue({
@@ -314,10 +352,11 @@ $('#loading').textContent = '正在从 TemplateFlow 读取 MNI 模板（约 11 M
 await nv2.loadVolumes([
   { url: dict.sources.t1 },
   { url: 'data/blank.nii.gz', colormap: 'red', cal_min: 0.5, cal_max: 1, opacity: 0.6 },
+  { url: 'data/blank.nii.gz', colormap: 'blue', cal_min: 0.5, cal_max: 1, opacity: 0.6 },
 ])
 nv2.setSliceType(SLICE_TYPE.MULTIPLANAR)
-const maskVol = nv2.volumes[1]
-Object.assign(maskVol, { cal_min: 0.5, cal_max: 1 })
+const maskVol = nv2.volumes[1], hiVol = nv2.volumes[2]
+for (const v of [maskVol, hiVol]) Object.assign(v, { cal_min: 0.5, cal_max: 1 })
 nv2.onLocationChange = msg => { if (msg?.mm) describePoint([...msg.mm].slice(0, 3)).then(t => { $('#hud2d').textContent = t }) }
 $('#loading').remove()
 
@@ -337,7 +376,7 @@ function sphereMesh(c, r, rgba, name) {
 }
 function clearExtras() { for (const m of extras) nv3.removeMesh(m); extras = [] }
 
-let view = 'auto', glass = 'auto'
+let view = 'auto', glass = 'auto', tractOn = false
 function applyView(v, focus) {
   // focus = { x: 平均 x, absx: 平均 |x|, deep: 是否在皮层下 }
   if (v === 'auto') {
@@ -353,8 +392,8 @@ function applyView(v, focus) {
   const az = { latL: 90, medR: 90, latR: 270, medL: 270, top: 180, front: 180 }[v]
   const elv = v === 'top' ? 90 : 8
   nv3.setRenderAzimuthElevation(az, elv)
-  const see = glass === 'glass' || (glass === 'auto' && focus?.deep)
-  for (const m of Object.values(cortex)) m.opacity = see ? 0.22 : 1
+  const see = glass === 'glass' || (glass === 'auto' && (focus?.deep || (tractOn && current)))
+  for (const m of Object.values(cortex)) m.opacity = see ? 0.3 : 1
   nv3.updateGLVolume()
 }
 
@@ -365,7 +404,7 @@ async function draw(sel) {
   img.fill(0)
   const surf = { L: cortex.L.layers[0].values, R: cortex.R.layers[0].values }
   surf.L.fill(0); surf.R.fill(0)
-  clearExtras()
+  clearExtras(); clearHilite(false)
   let focus = null, goto = null
 
   if (sel?.kind === 'parcels') {
@@ -377,7 +416,8 @@ async function draw(sel) {
     const cx = ps.reduce((s, p) => s + p.centroid[0] * size(p), 0) / w
     const ax = ps.reduce((s, p) => s + Math.abs(p.centroid[0]) * size(p), 0) / w
     const both = ps.some(p => p.hemi === 'L') && ps.some(p => p.hemi === 'R')
-    focus = { x: cx, absx: ax, deep: a.kind === 'subcortical', both }
+    const isSub = p => a.kind === 'subcortical' || p.sub
+    focus = { x: cx, absx: ax, deep: ps.every(isSub), both }
     const big = l => l.reduce((m, p) => size(p) > size(m) ? p : m)
     goto = both ? big(ps.filter(p => p.hemi === 'L')).c : big(ps).c
     if (a.surf_method) {
@@ -394,7 +434,7 @@ async function draw(sel) {
         }
       }
     }
-    if (a.kind === 'subcortical') for (const p of ps) {
+    for (const p of ps) if (isSub(p)) {
       const m = parcelMesh(lab, p.id, RED)
       nv3.addMesh(m); extras.push(m)
     }
@@ -430,6 +470,7 @@ async function draw(sel) {
   if (goto) nv2.scene.crosshairPos = nv2.mm2frac(goto)
   nv2.updateGLVolume()
   nv3.drawScene()
+  if (current === sel) updateTracts()
 }
 let current = null, lastFocus = null
 
@@ -447,9 +488,10 @@ function nearestVertex(c) {
 }
 
 // 某个 MNI 点在各图谱里属于哪个分区；不在任何分区内时找 5 mm 内最近的
-async function lookup(mm) {
+async function lookup(mm, only) {
   const [ci, cj, ck] = vox(mm), out = []
   for (const a of dict.atlases) {
+    if (only && !only.includes(a.id)) continue
     const lab = await labelVol(a.id)
     let hit = null
     if (!lab) {
@@ -551,9 +593,39 @@ function fuzzy(q) {
 }
 
 // ───────────── 界面 ─────────────
-let space = 'mni', hemiMode = 'auto', items = [], active = -1, activeDef = 0
-const hemiOf = it => hemiMode === 'auto' ? (it.hemi ?? 'B') : hemiMode
+let space = 'mni', hemiMode = 'auto', items = [], active = -1, nav = []
+const hemiOf = h => hemiMode === 'auto' ? (h ?? 'B') : hemiMode
 const idsFor = (d, hemi) => d.ids.filter(i => { const p = atlasById[d.atlas].byId[i]; return hemi === 'B' || !p.hemi || p.hemi === hemi })
+const HUD3D = 'fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放'
+
+// 反向索引：某个分区被哪些术语包含（它的“母集”）
+const termsOf = {}, termByName = {}
+for (const t of dict.terms) {
+  for (const n of [t.name, ...t.aliases]) termByName[n.toLowerCase()] ??= t
+  for (const d of t.defs) if (d.kind !== 'sphere') for (const i of d.ids) (termsOf[d.atlas + ':' + i] ??= new Set()).add(t)
+}
+
+// 选择显示哪些信息（记在浏览器里）
+const SHOW = { net: '所属网络', bd: '行为域', pc: '范式类别', sets: '所属母集', at: '其他图谱' }
+let show = { net: true, bd: true, pc: true, sets: true, at: true }
+try { Object.assign(show, JSON.parse(localStorage.getItem('bd.show') || '{}')) } catch {}
+$('#show').append(el('span', {}, '显示'), ...Object.entries(SHOW).map(([k, name]) => {
+  const c = el('input', { type: 'checkbox', onchange: () => {
+    show[k] = c.checked
+    try { localStorage.setItem('bd.show', JSON.stringify(show)) } catch {}
+    renderDetail()
+  } })
+  c.checked = show[k]
+  return el('label', {}, c, name)
+}))
+
+// 按需读取：Cole-Anticevic 网络归属（HCP-MMP）、Brainnetome 的行为域 / 范式类别画像
+let coleP, coleArr = null
+const profP = {}
+const cole = () => coleP ??= get(atlasById.HCPMMP.net_url).then(r => r.text())
+  .then(t => (coleArr = t.trim().split(/\s+/).map(Number))).catch(() => null)
+const coleIdx = id => id > 180 ? id - 181 : id - 1 + 180      // 文件里左半球在前；词典里 1–180 是右半球
+const profile = k => profP[k] ??= get(atlasById.Brainnetome[k + '_url']).then(r => r.json()).catch(() => null)
 
 function seg(id, cb) {
   $(id).addEventListener('click', e => {
@@ -566,21 +638,51 @@ seg('#space', v => { space = v; run(false) })
 seg('#hemi', v => { hemiMode = v; renderDetail() })
 seg('#views', v => { view = v; applyView(v, lastFocus); nv3.drawScene() })
 seg('#xray', v => { glass = v; applyView(view, lastFocus); nv3.drawScene() })
+seg('#tractsw', v => { tractOn = v === 'on'; applyView(view, lastFocus); updateTracts() })
+
+// ── 导航：点链接进入分区 / 网络 / 图谱，可逐级返回 ──
+const go = v => { nav.push(v); renderDetail(); $('#scroll').scrollTop = 0 }
+const back = () => { nav.pop(); renderDetail() }
+const lk = (text, v) => el('a', { class: 'lk', href: '#', onclick: e => { e.preventDefault(); e.stopPropagation(); go(typeof v === 'function' ? v() : v) } }, text)
+const sect = (box, t, hint) => box.append(el('div', { class: 'sect' }, t, hint ? el('small', {}, ' ' + hint) : null))
+const kv = rows => el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, v))))
+const parcelView = (a, p) => ({ type: 'parcel', atlas: a.id, id: p.id })
+const atlasView = a => ({ type: 'group', title: a.name, sub: `${a.parcels.length} 个分区 · ${a.citation}`, atlas: a.id, ids: a.parcels.map(p => p.id), all: true })
+const coleView = n => ({
+  type: 'group', title: `${dict.networks.cole12[n]} 网络`, sub: 'Cole-Anticevic 网络划分（Ji et al. 2019），HCP-MMP 分区', atlas: 'HCPMMP', cole: n,
+  ids: atlasById.HCPMMP.parcels.filter(p => coleArr[coleIdx(p.id)] === n).map(p => p.id),
+})
+function yeoView(k) {
+  const name = dict.networks.yeo7[k], t = termByName[name.toLowerCase()]
+  if (t) return { type: 'term', term: t, hemi: null, def: 0 }
+  const a = atlasById.Schaefer400
+  return { type: 'group', title: name, sub: 'Yeo 7 网络（Schaefer 400 分区）', atlas: a.id, ids: a.parcels.filter(p => p.yeo?.[0][0] === k).map(p => p.id) }
+}
+const yeoLine = yeo => yeo.flatMap(([k, pct], i) => [i ? '、' : null, lk(dict.networks.yeo7[k], () => yeoView(k)), el('span', { class: 'pct' }, ` ${pct}%`)])
+const titleOf = v => v.type === 'term' ? v.term.name : v.type === 'coord' ? `(${fmt(v.raw)})`
+  : v.type === 'parcel' ? atlasById[v.atlas].byId[v.id].name : v.title
+
+function baseView() {
+  const it = items[active]
+  if (!it) return null
+  if (it.kind === 'coord') return { type: 'coord', raw: it.raw, mni: it.mni }
+  return it.view ??= { type: 'term', term: it.term, hemi: it.hemi, def: 0 }
+}
 
 function run(resetActive = true) {
   const text = $('#q').value
   items = parse(text)
   for (const it of items) if (it.kind === 'coord') it.mni = space === 'tal' ? tal2mni(it.raw) : it.raw
-  if (resetActive || active >= items.length) { active = items.length ? 0 : -1; activeDef = 0 }
+  if (resetActive || active >= items.length) { active = items.length ? 0 : -1; nav = [] }
   const box = $('#found'); box.replaceChildren()
   if (!text.trim()) {
     box.append(el('div', { class: 'empty' }, '试试：',
-      ...['left DLPFC', 'sgACC', 'hippocampus', '(-38, 44, 26)', 'default mode network'].flatMap(s =>
+      ...['left DLPFC', 'sgACC', 'hippocampus', '(-38, 44, 26)', 'default mode network', 'BA46', '8Av'].flatMap(s =>
         [el('button', { class: 'eg', onclick: () => { $('#q').value = s; run() } }, s), ' · ']).slice(0, -1)))
   } else if (items.length) {
     box.append(el('div', { class: 'sect' }, `在文中找到 ${items.length} 处`))
     box.append(el('div', { class: 'chips' }, items.map((it, i) =>
-      el('button', { class: 'chip' + (i === active ? ' on' : ''), onclick: () => { active = i; activeDef = 0; run(false) } },
+      el('button', { class: 'chip' + (i === active ? ' on' : ''), onclick: () => { active = i; nav = []; run(false) } },
         it.kind === 'coord' ? `(${fmt(it.raw)})` : it.text,
         it.kind === 'term' && it.hemi ? el('small', {}, ' ' + ({ L: '左', R: '右', B: '双侧' })[it.hemi]) : null))))
   } else {
@@ -594,66 +696,373 @@ function run(resetActive = true) {
     if (f.parcels.length) {
       box.append(el('div', { class: 'sect' }, '名称相近的图谱分区'))
       box.append(el('div', { class: 'plist', style: 'max-height:none' }, f.parcels.map(({ a, p }) =>
-        el('button', { onclick: () => showParcel(a, p) }, `${p.name}  ·  ${a.short}`))))
+        el('button', { onclick: () => { nav = []; go(parcelView(a, p)) } }, `${p.name}  ·  ${a.short}`))))
     }
   }
   renderDetail()
 }
 
-function showParcel(a, p) {
-  draw({ kind: 'parcels', atlas: a.id, ids: [p.id] })
-  $('#hud3d').textContent = `${p.name} · ${a.name}`
+function renderDetail() {
+  const box = el('div'); $('#detail').replaceChildren(box)     // 过期的异步渲染只会写进已被换掉的 div
+  const base = baseView(), v = nav.at(-1) ?? base
+  if (!v) { draw(null); $('#hud3d').textContent = HUD3D; return }
+  if (nav.length) {
+    const chain = [...(base ? [base] : []), ...nav.slice(0, -1)]
+    box.append(el('div', { class: 'nav' }, el('button', { class: 'eg', onclick: back }, '← 返回'),
+      chain.flatMap((c, i) => [i ? ' › ' : ' ', el('a', { class: 'lk', href: '#', onclick: e => {
+        e.preventDefault(); nav.length = base ? i : i + 1; renderDetail()
+      } }, titleOf(c))]), ' › ', titleOf(v)))
+  }
+  VIEWS[v.type](v, box)
 }
 
-async function renderDetail() {
-  const box = $('#detail'); box.replaceChildren()
-  const it = items[active]
-  if (!it) { draw(null); $('#hud3d').textContent = 'fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放'; return }
+// 行为域 / 范式类别：取 Brainnetome 图谱自带的 BrainMap 画像；其他图谱的分区和坐标按所在位置对应到 Brainnetome 分区
+async function profiles(box, a, p, mm) {
+  if (!show.bd && !show.pc) return
+  const slot = el('div'); box.append(slot)
+  let bp = a?.id === 'Brainnetome' ? p : null, via = null
+  if (!bp) {
+    const h = (await lookup(mm, ['Brainnetome']))[0]
+    if (!h?.p) { sect(slot, '行为域 / 范式类别'); slot.append(el('div', { class: 'n' }, '这个位置 5 mm 内没有 Brainnetome 分区，查不到画像。')); return }
+    bp = h.p
+    via = el('div', { class: 'n' }, '按该位置所在的 Brainnetome 分区 ', lk(bp.name, parcelView(atlasById.Brainnetome, bp)),
+      h.dist ? `（最近，${h.dist.toFixed(1)} mm）` : '', ' 给出')
+  }
+  const pretty = { bd: s => s.split('.').join(' › '), pc: s => s.replace(/_/g, ' ') }
+  const hint = { bd: '研究的心理功能类别', pc: '实验用的任务类型' }
+  for (const k of ['bd', 'pc']) {
+    if (!show[k]) continue
+    sect(slot, SHOW[k] + '（BrainMap）', hint[k])
+    const all = await profile(k), d = all?.[String(bp.id)]
+    if (!all) { slot.append(el('div', { class: 'n' }, '读取 Brainnetome 网站的数据失败。')); continue }
+    const es = Object.entries(d ?? {}).sort((x, y) => y[1] - x[1])
+    slot.append(es.length ? el('div', { class: 'tags' }, es.map(([n, val]) => el('span', { class: 'tag' }, pretty[k](n), el('small', {}, ' ' + (+val).toFixed(2)))))
+      : el('div', { class: 'n' }, '没有达到显著（FDR < 0.05）的类别。'))
+  }
+  if (via) slot.append(via)
+  slot.append(el('div', { class: 'n' }, '只列出在该区显著（FDR < 0.05）的类别，数值越大关联越强；来源：Brainnetome Atlas（Fan et al. 2016）。'))
+}
 
-  if (it.kind === 'coord') {
-    const mm = it.mni, near = nearestVertex(mm)
+const VIEWS = {
+  async coord(v, box) {
+    const mm = v.mni, near = nearestVertex(mm)
     draw({ kind: 'coord', mni: mm })
     $('#hud3d').textContent = `MNI (${fmt(mm)})`
-    box.append(el('h2', {}, `坐标 (${fmt(it.raw)})`))
+    box.append(el('h2', {}, `坐标 (${fmt(v.raw)})`))
     const rows = []
     if (space === 'tal') rows.push(['换算成 MNI', `(${fmt(mm)}) — Lancaster 2007 变换，有几毫米误差`])
     rows.push(['到皮层表面', `${near.dist.toFixed(1)} mm（最近顶点在${HEMI_NAME[near.hemi]}半球）` + (near.dist > 8 ? '，位置较深，3D 里皮层已设为半透明' : '')])
-    for (const h of await lookup(mm)) {
-      rows.push([h.atlas.short, !h.p ? '5 mm 内没有分区' : h.dist === 0 ? h.p.name : `不在分区内；最近：${h.p.name}（${h.dist.toFixed(1)} mm）`])
+    box.append(kv(rows))
+    sect(box, '在各图谱里属于', '点名称查看该分区')
+    const hits = await lookup(mm)
+    if (show.net) await cole()
+    box.append(kv(hits.map(h => {
+      if (!h.p) return [h.atlas.short, '5 mm 内没有分区']
+      const cell = [h.dist === 0 ? null : '不在分区内；最近：', lk(h.p.name, parcelView(h.atlas, h.p)), h.dist === 0 ? null : `（${h.dist.toFixed(1)} mm）`]
+      if (show.net && h.atlas.net_url && coleArr) {
+        const n = coleArr[coleIdx(h.p.id)]
+        cell.push(el('div', { class: 'n' }, '网络（Cole-Anticevic）：', lk(dict.networks.cole12[n], () => coleView(n))))
+      } else if (show.net && h.p.yeo && ['Schaefer400', 'Brainnetome'].includes(h.atlas.id)) {
+        cell.push(el('div', { class: 'n' }, '网络（Yeo 7）：', yeoLine(h.p.yeo.slice(0, 2))))
+      }
+      return [h.atlas.short, cell]
+    })))
+    await profiles(box, null, null, mm)
+  },
+
+  async parcel(v, box) {
+    const a = atlasById[v.atlas], p = a.byId[v.id]
+    draw({ kind: 'parcels', atlas: a.id, ids: [p.id] })
+    $('#hud3d').textContent = `${p.name} · ${a.short}`
+    box.append(el('h2', {}, p.name), el('div', { class: 'aka' }, '图谱分区 · ', lk(a.name, atlasView(a))))
+    box.append(kv([
+      ['半球', p.hemi ? HEMI_NAME[p.hemi] : '不分左右'],
+      ['质心（MNI）', `(${fmt(p.centroid)})`],
+      ['大小', [p.vol ? `${(p.vol / 1000).toFixed(2)} cm³` : null, p.nvert ? `${p.nvert} 个表面顶点` : null].filter(Boolean).join(' · ')],
+    ]))
+    if (show.sets) {
+      const ts = [...(termsOf[a.id + ':' + p.id] ?? [])]
+      sect(box, '所属母集', '包含这个分区的术语和图谱')
+      box.append(el('div', { class: 'chips' },
+        ts.map(t => lk(t.name, { type: 'term', term: t, hemi: p.hemi ?? null,
+          def: Math.max(0, t.defs.findIndex(d => d.atlas === a.id && d.ids?.includes(p.id))) })),
+        lk(a.short + ' 全部分区', atlasView(a))))
     }
-    box.append(el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, v)))))
+    if (show.net) {
+      sect(box, '所属网络')
+      if (!p.yeo && !a.net_url) box.append(el('div', { class: 'n' }, '皮层下结构，没有皮层网络归属。'))
+      if (p.yeo) box.append(el('div', { class: 'n' }, 'Yeo 7 网络（按表面顶点重叠）：', yeoLine(p.yeo)))
+      if (a.net_url) {
+        const line = el('div', { class: 'n' }, 'Cole-Anticevic 12 网络：…'); box.append(line)
+        const c = await cole(), n = c?.[coleIdx(p.id)]
+        line.replaceChildren('Cole-Anticevic 12 网络：', n ? lk(dict.networks.cole12[n], () => coleView(n)) : '读取失败')
+      }
+    }
+    if (show.at) {
+      const slot = el('div'); box.append(slot)
+      const hits = (await lookup(p.c)).filter(h => h.atlas.id !== a.id && h.p)
+      sect(slot, '同一位置在其他图谱里', `取分区内一点 (${fmt(p.c)})`)
+      slot.append(kv(hits.map(h => [h.atlas.short, [lk(h.p.name, parcelView(h.atlas, h.p)), h.dist ? `（最近，${h.dist.toFixed(1)} mm）` : null]])))
+    }
+    await profiles(box, a, p, p.c)
+  },
+
+  async group(v, box) {
+    const a = atlasById[v.atlas]
+    draw(v.all ? null : { kind: 'parcels', atlas: a.id, ids: v.ids })
+    $('#hud3d').textContent = v.all ? HUD3D : `${v.title} · ${a.short}`
+    box.append(el('h2', {}, v.title), el('div', { class: 'aka' }, v.sub ?? ''))
+    if (v.all && a.note) box.append(el('div', { class: 'n' }, a.note))
+    if (v.cole) box.append(el('div', { class: 'chips', style: 'margin-top:8px' }, Object.entries(dict.networks.cole12).map(([n, name]) =>
+      el('button', { class: 'chip' + (+n === v.cole ? ' on' : ''), onclick: () => { nav[nav.length - 1] = coleView(+n); renderDetail() } }, name))))
+    sect(box, `${v.ids.length} 个分区`, '点名称查看')
+    box.append(el('div', { class: 'plist', style: 'max-height:none' }, v.ids.map(i =>
+      el('button', { onclick: () => go(parcelView(a, a.byId[i])) }, a.byId[i].name))))
+  },
+
+  async term(v, box) {
+    const t = v.term, hemi = hemiOf(v.hemi)
+    if (v.def >= t.defs.length) v.def = 0
+    const d = t.defs[v.def]
+    draw(d.kind === 'sphere' ? d : { kind: 'parcels', atlas: d.atlas, ids: idsFor(d, hemi) })
+    $('#hud3d').textContent = `${t.name} · ${TYPE_NAME[d.type]}`
+    box.append(el('h2', {}, t.name, hemi !== 'B' ? `（${HEMI_NAME[hemi]}侧）` : ''))
+    if (t.aliases.length) box.append(el('div', { class: 'aka' }, '又作：' + t.aliases.join('、')))
+    if (t.defs.length > 1) box.append(el('div', { class: 'sect' }, `${t.defs.length} 种定义，点击切换`))
+    t.defs.forEach((d, n) => {
+      let title, sub = [], extra = null
+      if (d.kind === 'sphere') {
+        title = `${d.label || '坐标球'} (${fmt(d.center)})，半径 ${d.radius} mm`
+        if (hemi !== 'B' && d.hemi && d.hemi !== hemi) sub.push(`注意：这个坐标在${HEMI_NAME[d.hemi]}侧`)
+      } else {
+        const a = atlasById[d.atlas], ps = idsFor(d, hemi).map(i => a.byId[i])
+        title = (d.label ? d.label + ' · ' : '') + a.name
+        const vol = ps.reduce((s, p) => s + p.vol, 0)
+        sub.push(`${ps.length} 个分区，` + (vol ? `${(vol / 1000).toFixed(1)} cm³` : `${ps.reduce((s, p) => s + p.nvert, 0)} 个表面顶点`) +
+          (a.surf_method === 'projected' ? ' · 表面显示为体积投影' : ''))
+        if (a.note) sub.push('图谱说明：' + a.note)
+        extra = el('details', { onclick: e => e.stopPropagation() }, el('summary', {}, '包含的分区（点名称查看网络、行为域）'),
+          el('div', { class: 'plist' }, ps.map(p => el('button', { onclick: () => go(parcelView(a, p)) }, p.name))))
+        if (n === v.def) extra.open = ps.length <= 12
+      }
+      if (d.note) sub.push(d.note)
+      if (d.source) sub.push('出处：' + d.source)
+      box.append(el('div', { class: 'card' + (n === v.def ? ' on' : ''), onclick: () => { v.def = n; renderDetail() } },
+        el('div', { class: 't' }, el('span', { class: 'badge ' + d.type }, TYPE_NAME[d.type]), el('span', {}, title)),
+        sub.map(s => el('div', { class: 'n' }, s)), extra))
+    })
+    if (d.kind === 'sphere') { await profiles(box, null, null, d.center); return }
+    if (show.net) {
+      // 这个定义覆盖的皮层按 Yeo 7 网络的构成（各分区按表面顶点数加权）
+      const a = atlasById[d.atlas], w = {}
+      let tot = 0
+      for (const i of idsFor(d, hemi)) { const p = a.byId[i]; for (const [k, pct] of p.yeo ?? []) { w[k] = (w[k] ?? 0) + pct * p.nvert; tot += pct * p.nvert } }
+      const mix = Object.entries(w).map(([k, x]) => [k, Math.round(100 * x / tot)]).filter(e => e[1] >= 5).sort((x, y) => y[1] - x[1])
+      if (mix.length) { sect(box, '网络构成', 'Yeo 7 网络，按表面顶点加权'); box.append(el('div', { class: 'n' }, yeoLine(mix))) }
+    }
+  },
+}
+
+// ───────────── 纤维束（HCP-1065 群体纤维束图谱）─────────────
+let tractP = null, tractMesh = null, tractTok = 0, bundleOnly = null, tractRes = null
+function loadTracts() {
+  return tractP ??= (async () => {
+    busy('正在读取纤维束图谱（约 3 MB）…')
+    const [meta, buf] = await Promise.all([get('data/tracts.json').then(r => r.json()), get('data/tracts.bin').then(r => r.arrayBuffer())])
+    const raw = new Int16Array(buf), pts = new Float32Array(raw.length)
+    for (let i = 0; i < raw.length; i++) pts[i] = raw[i] * meta.scale
+    const sb = new Uint8Array(meta.n)
+    meta.bundles.forEach((b, i) => sb.fill(i, b.start, b.start + b.count))
+    busy()
+    return { meta, K: meta.points_per_streamline, pts, sb }
+  })()
+}
+const vidx = (x, y, z) => {
+  const i = Math.round(x - ORG[0]), j = Math.round(y - ORG[1]), k = Math.round(z - ORG[2])
+  return inside(i, j, k) ? i + j * NX + k * NX * NY : -1
+}
+function dilate(mask, R) {                       // 方块膨胀，三个方向各扫一遍
+  let src = mask
+  for (const st of [1, NX, NX * NY]) {
+    const dst = new Uint8Array(src.length)
+    for (let i = 0; i < src.length; i++) if (src[i]) for (let d = -R; d <= R; d++) { const o = i + d * st; if (o >= 0 && o < dst.length) dst[o] = 1 }
+    src = dst
+  }
+  return src
+}
+// 选出与当前选区相连的流线。返回 [{s, near}]：near = 0/1 表示哪一端落在选区，2 表示两端都在，-1 表示只是经过
+async function selectStreams(sel, T) {
+  const { K, pts, meta } = T, out = []
+  let test, deep = true                    // deep：端点没落在选区时，是否把“经过”的流线也算上
+  if (sel.kind === 'parcels') {
+    const a = atlasById[sel.atlas], lab = await labelVol(a.id)
+    if (!lab) return out
+    deep = sel.ids.every(i => a.kind === 'subcortical' || a.byId[i].sub)
+    const tab = new Uint8Array(65536); for (const i of sel.ids) tab[i] = 1
+    const m0 = new Uint8Array(lab.length); for (let i = 0; i < lab.length; i++) m0[i] = tab[lab[i]]
+    const mask = dilate(m0, deep ? 1 : 4)
+    test = (x, y, z) => { const o = vidx(x, y, z); return o >= 0 && mask[o] === 1 }
+  } else {
+    const c = sel.kind === 'sphere' ? sel.center : sel.mni, r = sel.kind === 'sphere' ? sel.radius + 3 : 6
+    test = (x, y, z) => (x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2 <= r * r
+  }
+  const through = []
+  for (let s = 0; s < meta.n; s++) {
+    const o = 3 * s * K, e = o + 3 * (K - 1)
+    const a = test(pts[o], pts[o + 1], pts[o + 2]), b = test(pts[e], pts[e + 1], pts[e + 2])
+    if (a || b) { out.push({ s, near: a && b ? 2 : a ? 0 : 1 }); continue }
+    if (!deep) continue
+    pass: for (let k = 0; k < K - 1; k++) for (let f = 0; f < 4; f++) {
+      const p = o + 3 * k, q = p + 3, u = f / 4
+      if (test(pts[p] + u * (pts[q] - pts[p]), pts[p + 1] + u * (pts[q + 1] - pts[p + 1]), pts[p + 2] + u * (pts[q + 2] - pts[p + 2]))) {
+        through.push({ s, near: -1 }); break pass
+      }
+    }
+  }
+  return out.concat(through)
+}
+// 流线另一端落在哪个分区：先查皮层图谱，查不到再查 Harvard-Oxford 皮层下（含脑干）
+async function farTargets(sel, list, T) {
+  const { K, pts } = T
+  const primary = sel.kind === 'parcels' && atlasById[sel.atlas].kind !== 'subcortical' ? sel.atlas : 'HCPMMP'
+  const atl = []
+  for (const id of [primary, 'HOSPA']) {
+    const a = atlasById[id], lab = await labelVol(id), ok = new Uint8Array(65536)
+    for (const p of a.parcels) if (!/White Matter|Cerebral Cortex|Ventricle/.test(p.name)) ok[p.id] = 1
+    if (sel.kind === 'parcels' && sel.atlas === id) for (const i of sel.ids) ok[i] = 0
+    if (lab) atl.push({ a, lab, ok })
+  }
+  const count = new Map(), R = 4
+  const at = (x, y, z) => {
+    const ci = Math.round(x - ORG[0]), cj = Math.round(y - ORG[1]), ck = Math.round(z - ORG[2])
+    for (const { a, lab, ok } of atl) {
+      let best = 0, bd = 3 * R * R + 1
+      for (let k = ck - R; k <= ck + R; k++) for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
+        if (!inside(i, j, k)) continue
+        const l = lab[i + j * NX + k * NX * NY]
+        if (!ok[l]) continue
+        const d = (i - ci) ** 2 + (j - cj) ** 2 + (k - ck) ** 2
+        if (d < bd) { bd = d; best = l }
+      }
+      if (best) { const key = a.id + ':' + best; count.set(key, (count.get(key) ?? 0) + 1); return }
+    }
+  }
+  for (const { s, near } of list) {
+    const o = 3 * s * K, e = o + 3 * (K - 1)
+    if (near === 1 || near === -1) at(pts[o], pts[o + 1], pts[o + 2])
+    if (near === 0 || near === -1) at(pts[e], pts[e + 1], pts[e + 2])
+  }
+  return [...count].sort((x, y) => y[1] - x[1]).slice(0, 10).map(([key, n]) => {
+    const [aid, id] = key.split(':'), a = atlasById[aid]
+    return { a, p: a.byId[id], n }
+  })
+}
+function tckBuffer(T, list) {
+  const K = T.K, head = `mrtrix tracks\ndatatype: Float32LE\ncount: ${list.length}\nfile: . `
+  const off = Math.ceil((head.length + 16) / 4) * 4
+  const buf = new ArrayBuffer(off + 4 * (list.length * (K + 1) * 3 + 3)), body = new Float32Array(buf, off)
+  new Uint8Array(buf).set(new TextEncoder().encode(`${head}${off}\nEND\n`))
+  let o = 0
+  for (const s of list) { body.set(T.pts.subarray(3 * s * K, 3 * (s + 1) * K), o); o += 3 * K; body[o] = body[o + 1] = body[o + 2] = NaN; o += 3 }
+  body[o] = body[o + 1] = body[o + 2] = Infinity
+  return buf
+}
+async function showFibers(T, list) {
+  if (tractMesh) { nv3.removeMesh(tractMesh); tractMesh = null }
+  if (!list.length) { nv3.drawScene(); return }
+  const step = Math.max(1, list.length / 1500), pick = []
+  for (let x = 0; x < list.length; x += step) pick.push(list[Math.floor(x)].s)
+  tractMesh = await NVMesh.readMesh(tckBuffer(T, pick), 'fibers.tck', nv3.gl, 1, new Uint8Array([255, 255, 255, 255]), true)
+  nv3.addMesh(tractMesh)
+  nv3.drawScene()
+}
+
+// 连接区的蓝色轮廓（单击）；双击跳转到该分区
+let hiExtras = []
+function clearHilite(redraw = true) {
+  for (const m of hiExtras) nv3.removeMesh(m)
+  hiExtras = []
+  for (const m of Object.values(cortex)) m.layers[1].values.fill(0)
+  hiVol.img.fill(0)
+  for (const r of document.querySelectorAll('#tracts .rowb.on[data-k]')) r.classList.remove('on')
+  if (redraw) { for (const m of Object.values(cortex)) m.updateMesh(nv3.gl); nv2.updateGLVolume(); nv3.drawScene() }
+}
+async function hilite(a, p) {
+  clearHilite(false)
+  const lab = await labelVol(a.id)
+  if (lab) for (let i = 0; i < lab.length; i++) if (lab[i] === p.id) hiVol.img[i] = 1
+  if (a.surf_method && !p.sub) {
+    const sl = await labelSurf(a.id)
+    ;['L', 'R'].forEach((h, hi) => {
+      const val = cortex[h].layers[1].values, tr = cortex[h].tris, inP = v => sl[hi * NV + v] === p.id
+      for (let ring = 0; ring < 2; ring++) {            // 只涂边界上的两圈顶点 → 轮廓
+        const add = []
+        for (let t = 0; t < tr.length; t += 3) {
+          const x = tr[t], y = tr[t + 1], z = tr[t + 2], ix = inP(x), iy = inP(y), iz = inP(z)
+          if (!(ix || iy || iz)) continue
+          const edge = ring === 0 ? !(ix && iy && iz) : (val[x] || val[y] || val[z])
+          if (edge) { if (ix) add.push(x); if (iy) add.push(y); if (iz) add.push(z) }
+        }
+        for (const v of add) val[v] = 1
+      }
+    })
+  } else if (lab) {
+    const m = parcelMesh(lab, p.id, BLUE); m.opacity = 0.55
+    nv3.addMesh(m); hiExtras.push(m)
+  }
+  for (const m of Object.values(cortex)) m.updateMesh(nv3.gl)
+  nv2.scene.crosshairPos = nv2.mm2frac(p.c)
+  nv2.updateGLVolume(); nv3.drawScene()
+  $('#hud3d').textContent = `连接区：${p.name} · ${a.short}（蓝色轮廓；双击跳转）`
+}
+
+async function updateTracts() {
+  const my = ++tractTok, panel = $('#tracts')
+  panel.hidden = !tractOn
+  if (!tractOn || !current) {
+    if (tractMesh) { nv3.removeMesh(tractMesh); tractMesh = null; nv3.drawScene() }
+    clearHilite()
+    panel.replaceChildren(el('b', {}, '纤维束'), el('div', { class: 'hint' }, '先选一个脑区或坐标，这里会画出与它相连的纤维束。'))
     return
   }
-
-  const t = it.term, hemi = hemiOf(it)
-  box.append(el('h2', {}, t.name, hemi !== 'B' ? `（${HEMI_NAME[hemi]}侧）` : ''))
-  if (t.aliases.length) box.append(el('div', { class: 'aka' }, '又作：' + t.aliases.join('、')))
-  if (t.defs.length > 1) box.append(el('div', { class: 'sect' }, `${t.defs.length} 种定义，点击切换`))
-  if (activeDef >= t.defs.length) activeDef = 0
-  t.defs.forEach((d, n) => {
-    let title, sub = [], extra = null
-    if (d.kind === 'sphere') {
-      title = `${d.label || '坐标球'} (${fmt(d.center)})，半径 ${d.radius} mm`
-      if (hemi !== 'B' && d.hemi && d.hemi !== hemi) sub.push(`注意：这个坐标在${HEMI_NAME[d.hemi]}侧`)
-    } else {
-      const a = atlasById[d.atlas], ids = idsFor(d, hemi), ps = ids.map(i => a.byId[i])
-      title = (d.label ? d.label + ' · ' : '') + a.name
-      const vol = ps.reduce((s, p) => s + p.vol, 0)
-      sub.push(`${ps.length} 个分区，` + (vol ? `${(vol / 1000).toFixed(1)} cm³` : `${ps.reduce((s, p) => s + p.nvert, 0)} 个表面顶点`) +
-        (a.surf_method === 'projected' ? ' · 表面显示为体积投影' : ''))
-      if (a.note) sub.push('图谱说明：' + a.note)
-      extra = el('details', { onclick: e => e.stopPropagation() }, el('summary', {}, '包含的分区'),
-        el('div', { class: 'plist' }, ps.map(p => el('button', { onclick: () => showParcel(a, p) }, p.name))))
-    }
-    if (d.note) sub.push(d.note)
-    if (d.source) sub.push('出处：' + d.source)
-    box.append(el('div', { class: 'card' + (n === activeDef ? ' on' : ''), onclick: () => { activeDef = n; renderDetail() } },
-      el('div', { class: 't' }, el('span', { class: 'badge ' + d.type }, TYPE_NAME[d.type]), el('span', {}, title)),
-      sub.map(s => el('div', { class: 'n' }, s)), extra))
-  })
-  const d = t.defs[activeDef]
-  draw(d.kind === 'sphere' ? d : { kind: 'parcels', atlas: d.atlas, ids: idsFor(d, hemi) })
-  $('#hud3d').textContent = `${t.name} · ${TYPE_NAME[d.type]}`
+  panel.replaceChildren(el('b', {}, '纤维束'), el('div', { class: 'hint' }, '正在计算…'))
+  const T = await loadTracts(), sel = current
+  const list = await selectStreams(sel, T)
+  if (my !== tractTok) return
+  const targets = await farTargets(sel, list, T)
+  if (my !== tractTok) return
+  const nb = new Map(); for (const { s } of list) nb.set(T.sb[s], (nb.get(T.sb[s]) ?? 0) + 1)
+  const bundles = [...nb].sort((x, y) => y[1] - x[1]).slice(0, 8).map(([b, n]) => ({ b, n, ...T.meta.bundles[b] }))
+  tractRes = { T, list, bundles, targets }
+  bundleOnly = null
+  renderTracts()
+  await showFibers(T, list)
+}
+function renderTracts() {
+  const { T, list, bundles, targets } = tractRes, panel = $('#tracts')
+  const through = list.length && list.every(x => x.near === -1)
+  panel.replaceChildren(...[
+    el('b', {}, '纤维束'), el('span', { class: 'hint' }, ` ${list.length} 条示意流线${through ? '（经过此处）' : ''}`),
+    !list.length ? el('div', { class: 'hint' }, '图谱里没有流线到达这里。这份群体图谱只含主要的深部纤维束，短的皮层间联络纤维不在内。') : null,
+    bundles.length ? el('div', { class: 'sect' }, '所属纤维束', el('small', {}, ' 单击只看这一束')) : null,
+    bundles.map(b => el('button', { class: 'rowb', onclick: e => {
+      bundleOnly = bundleOnly === b.b ? null : b.b
+      for (const r of panel.querySelectorAll('.rowb[data-b]')) r.classList.toggle('on', +r.dataset.b === bundleOnly)
+      showFibers(T, bundleOnly == null ? list : list.filter(x => T.sb[x.s] === bundleOnly))
+    }, 'data-b': b.b }, `${b.name}${b.hemi ? ` (${b.hemi})` : ''}`, el('small', {}, ` ${Math.round(100 * b.n / list.length)}%`))),
+    targets.length ? el('div', { class: 'sect' }, '主要连接区', el('small', {}, ' 单击看轮廓，双击跳转')) : null,
+    targets.map(t => {
+      const row = el('button', { class: 'rowb', 'data-k': t.a.id + ':' + t.p.id,
+        onclick: () => {
+          if (row.classList.contains('on')) { clearHilite(); return }
+          hilite(t.a, t.p).then(() => row.classList.add('on'))
+        },
+        ondblclick: () => { clearHilite(false); go(parcelView(t.a, t.p)) },
+      }, t.p.name, el('small', {}, ` ${t.a.short} · ${Math.round(100 * t.n / list.length)}%`))
+      return row
+    }),
+    el('div', { class: 'hint' }, 'HCP-1065 群体纤维束图谱（Yeh 2022），每束抽样少量流线，仅作示意，不代表连接强度。'),
+  ].flat().filter(Boolean))
 }
 
 let timer
@@ -661,7 +1070,7 @@ $('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeou
 const init = new URLSearchParams(location.search).get('q')
 if (init) $('#q').value = init
 run()
-window.braindict = { dict, nv3, nv2, parse, draw, tal2mni, lookup }
+window.braindict = { dict, nv3, nv2, parse, draw, tal2mni, lookup, go, nav: () => nav }
 </script>
 </body>
 </html>

@@ -16,15 +16,33 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory docs   # 打开 http://
 ```bash
 python3 scripts/braindict.py fetch     # 下载模板和图谱到 data/raw/（约 13 MB，不入库）
 python3 scripts/braindict.py build     # 重新生成 docs/data/dictionary.json
+python3 scripts/braindict.py tracts    # 由 HCP-1065 纤维束图谱生成抽样简化版 docs/data/tracts.bin
 python3 scripts/braindict.py export "DLPFC" --hemi L   # 每个定义导出一个 NIfTI mask 到 masks/
 ```
 
 ## 数据与许可
 
-仓库里**不含任何图谱或模板数据**。网页打开时由浏览器直接从官方源读取：模板、Harvard-Oxford、丘脑核团来自
+仓库里**不含任何图谱或模板数据**（唯一的例外是下面说的纤维束简化版）。网页打开时由浏览器直接从官方源读取：模板、Harvard-Oxford、丘脑核团来自
 TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签投影到表面、皮层下结构的 3D 网格都在浏览器里现算。
 文字解析也在本地完成，粘贴的内容不会上传。`docs/vendor/niivue.js` 是 NiiVue 0.69.0（BSD-2-Clause）。
 这些数据源不可用时网页会无法加载。
+
+`docs/data/tracts.bin` 是 [HCP-1065 群体纤维束图谱](https://brain.labsolver.org/hcp_trk_atlas.html)
+（Yeh 2022, Nat Commun）的抽样简化版：每束最多 300 条流线（胼胝体 900 条），重采样成 24 个点，只用于示意。
+原图谱以 CC BY-SA 4.0 发布，这份派生数据沿用同一许可；原始数据来自 Human Connectome Project
+（WU-Minn Consortium，PI: David Van Essen 和 Kamil Ugurbil；1U54MH091657）。
+
+## 能查到什么
+
+- **坐标**：在每个图谱里属于哪个分区、该分区属于哪个网络。
+- **分区**：所属网络（Yeo 7 网络按表面顶点重叠的百分比；HCP-MMP 另有 Cole-Anticevic 12 网络）、
+  包含它的术语和图谱（母集）、同一位置在其他图谱里的分区。这些都是链接，点进去后可以逐级返回。
+- **行为域 / 范式类别**：BrainMap 数据库对实验的两种分类——研究的心理功能（如 Cognition › Memory › Working）
+  和使用的任务类型（如 n-back）。数据取自 Brainnetome 图谱为每个分区给出的显著结果；其他图谱的分区和坐标
+  按所在位置对应到 Brainnetome 分区。
+- **纤维束面板**（可开关）：画出与当前脑区相连的流线，列出所属纤维束和主要连接区；
+  单击连接区显示蓝色轮廓，双击跳转过去。流线是抽样示意，百分比不代表连接强度。
+- 左栏的“显示”勾选框决定列出哪些信息。
 
 ## 统一空间
 
@@ -51,7 +69,8 @@ TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签�
 | Harvard-Oxford 皮层 | 48 个脑回 × 左右 | 原生 | 由体积投影 | TemplateFlow |
 | Harvard-Oxford 皮层下 | 丘脑、基底节、海马等 | 原生 | 3D 网格 | TemplateFlow |
 | Schaefer 2018 | 400 分区，7 网络 | MNI 版 | 原生 fs_LR | TemplateFlow / CBIG |
-| HCP-MMP 1.0（Glasser） | 180 分区 × 左右，如 8Av、9-46d、p32 | 无 | 原生 fs_LR | 公开镜像（官方为 BALSA） |
+| HCP-MMP 1.0（Glasser） | 180 分区 × 左右，如 8Av、9-46d、p32 | 近似版（DSI Studio 图谱库） | 原生 fs_LR | 公开镜像（官方为 BALSA）；网络归属来自 ColeAnticevicNetPartition |
+| Brainnetome（Fan 2016） | 210 皮层 + 36 皮层下分区，如 A9/46d、rHipp；带行为域 / 范式类别 | DSI Studio 图谱库 | 原生 fs_LR（CHCP 仓库） | atlas.brainnetome.org |
 | Brodmann | BA1–48（缺 12–16、31、33） | MRIcron 模板 | 由体积投影 | MRIcron 仓库 |
 | Melbourne 皮层下（Tian 2020，S4） | 54 个亚区：海马头 / 体 / 尾、丘脑、纹状体、杏仁核、苍白球、伏隔核壳 / 核 | 原生 | 3D 网格 | 作者仓库 |
 | 丘脑核团（Najdenovska 2018） | 7 组核团 × 左右 | MNI2009c | 3D 网格 | TemplateFlow |
@@ -68,7 +87,9 @@ HCP-MMP 分区名（8Av、area 46、8A = 8Av + 8Ad）、皮层下亚区（NAc sh
   并用表里现有的 52 个名称逐条核对过顺序。
 - Schaefer 的体积版和表面版来自不同来源，命名版本不同（编号一致），统一用 CBIG 当前命名。
   把表面顶点直接采样到体积版，标签一致率约 81%。
-- HCP-MMP 只有表面版本：切片上显示的是表面顶点投出的近似条带，也不能导出体积 mask。
+- HCP-MMP 的体积版是投到 ICBM152 模板上的近似版本，和表面版不完全对应。
+- 纤维束图谱只含主要的深部纤维束（每束抽样少量流线），短的皮层间联络纤维不在内；“主要连接区”按流线另一端 4 mm 内最近的分区统计，只是粗略示意。
+- Cole-Anticevic 网络划分和 Brainnetome 图谱为非商业许可，网页只在使用时在线读取。
 - Brodmann 图谱是在单个模板脑上的近似划分；丘脑核团图谱原在 MNI152NLin2009cAsym 空间，有约 1–2 mm 偏差。
 - HCP-MMP 文件取自第三方公开仓库的镜像，该仓库变动时需要换地址。
 - 坐标识别会把形如 `n = 24, 12, 3` 的数字误认成坐标；缩写（如 SN）也可能有歧义。
