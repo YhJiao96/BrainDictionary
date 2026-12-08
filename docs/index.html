@@ -70,6 +70,7 @@
   #legend3d .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   #legend3d .k { color: var(--muted); }
   #legend3d .ends { margin-left: 15px; }
+  #legend3d a.pick { background: #fef08a; color: #713f12; border-radius: 3px; padding: 0 3px; font-weight: 600; text-decoration: none; }
   body.compact #legend3d { top: auto; bottom: 30px; right: 6px; max-width: 180px; font-size: 11px; }
   #projinfo { bottom: 28px; color: #92400e; background: #fffbebdd; border-radius: 4px; padding: 2px 6px; text-align: right; white-space: pre-line; }
   .seg[hidden] { display: none; }
@@ -616,7 +617,7 @@ function updateProj() {
 let extras = []            // 3D 里临时加的网格（皮层下结构、坐标点、坐标球）
 let selPatch = [], hiExtras = []      // 纤维束模式下的实心色块：当前选区（红）、点中的连接区（蓝）
 // 把表面上被标记的顶点做成一块不透明的色块（皮层半透明时也看得清），略微向外抬一点避免和皮层重叠闪烁
-function patchMesh(h, vals, rgba) {
+function patchMesh(h, vals, rgba, lift = 0.5) {
   const tr = cortex[h].tris, P = cortex[h].pts, map = new Map(), pts = [], tris = []
   for (let t = 0; t < tr.length; t += 3) {
     if (!(vals[tr[t]] && vals[tr[t + 1]] && vals[tr[t + 2]])) continue
@@ -626,7 +627,7 @@ function patchMesh(h, vals, rgba) {
       if (n === undefined) {
         n = pts.length / 3; map.set(v, n)
         const d = [P[3 * v], P[3 * v + 1] + 18, P[3 * v + 2] - 10], len = Math.hypot(...d) || 1
-        pts.push(P[3 * v] + 0.5 * d[0] / len, P[3 * v + 1] + 0.5 * d[1] / len, P[3 * v + 2] + 0.5 * d[2] / len)
+        pts.push(P[3 * v] + lift * d[0] / len, P[3 * v + 1] + lift * d[1] / len, P[3 * v + 2] + lift * d[2] / len)
       }
       tris.push(n)
     }
@@ -1376,8 +1377,8 @@ async function showFibers(T, list) {
 // 连接区的蓝色轮廓（单击）；双击跳转到该分区
 let hiKey = null
 function clearHilite(redraw = true) {
-  for (const m of hiExtras) nv3.removeMesh(m)
-  hiExtras = []
+  for (const m of [...hiExtras, ...pickMeshes]) nv3.removeMesh(m)
+  hiExtras = []; pickMeshes = []; pickKey = null
   if (hiKey && redraw && tractRes) showFibers(tractRes.T, shownList())      // 恢复显示全部相连的流线
   hiKey = null
   for (const m of Object.values(cortex)) m.layers[1].values.fill(0)
@@ -1414,6 +1415,27 @@ async function hilite(a, p) {
 }
 // 色块的不透明度：看一整束时半透明（让流线露出来），点中某个连接区时不透明（强调脑区）
 function patchOpacity(o) { for (const m of [...selPatch, ...hiExtras]) m.opacity = o }
+// 图例里单击某个终点：只把它用黄色、不透明标出来（其余终点仍是半透明的蓝）；再点一次取消
+let pickKey = null, pickMeshes = []
+const YELLOW = [250, 204, 21, 255]
+async function pickEnd(t) {
+  const key = t.a.id + ':' + t.p.id, was = pickKey
+  for (const m of pickMeshes) nv3.removeMesh(m)
+  pickMeshes = []; pickKey = null
+  if (was !== key) {
+    if (t.a.surf_method && !t.p.sub) {
+      const sl = await labelSurf(t.a.id)
+      ;['L', 'R'].forEach((h, hi) => {
+        const val = new Float32Array(NV); for (let v = 0; v < NV; v++) if (sl[hi * NV + v] === t.p.id) val[v] = 1
+        const m = patchMesh(h, val, YELLOW, 1.2); if (m) pickMeshes.push(m)
+      })
+    } else { const lab = await labelVol(t.a.id); if (lab) pickMeshes.push(parcelMesh(lab, t.p.id, YELLOW)) }
+    for (const m of pickMeshes) nv3.addMesh(m)
+    pickKey = key
+    nv2.scene.crosshairPos = nv2.mm2frac(t.p.c); nv2.drawScene()
+  }
+  renderLegend(); nv3.drawScene()
+}
 // 3D 图右侧的图例：红 = 起点（当前选区），蓝 = 终点；终点名称可以点进去看该分区的说明
 function renderLegend() {
   const box = $('#legend3d'), R = tractRes
@@ -1421,16 +1443,19 @@ function renderLegend() {
   if (!tractOn || !R || R.sel !== current || (!R.ends && !one)) { box.hidden = true; return }
   const v = nav.at(-1) ?? baseView(), bn = b => { const x = R.T.meta.bundles[b]; return x.name + (x.hemi ? ` (${x.hemi})` : '') }
   const sw = c => el('span', { class: 'sw', style: `background:${c}` })
-  const link = t => el('a', { class: 'lk', href: '#', title: L('查看这个分区的说明', 'Open this parcel'), onclick: e => { e.preventDefault(); clearHilite(false); go(parcelView(t.a, t.p)) } }, t.p.name)
+  const link = t => el('a', { class: 'lk' + (pickKey === t.a.id + ':' + t.p.id ? ' pick' : ''), href: '#',
+    onclick: e => { e.preventDefault(); pickEnd(t) }, ondblclick: e => { e.preventDefault(); clearHilite(false); go(parcelView(t.a, t.p)) } }, t.p.name)
   const inEnds = one && R.ends ? [...R.ends.cortical, ...R.ends.deep].find(t => t.a === one.a && t.p === one.p) : null
   const ends = one ? [inEnds ?? one] : [...R.ends.cortical, ...R.ends.deep]
   const nOf = t => R.by.get(t.a.id + ':' + t.p.id).filter(x => bundleOnly == null || R.T.sb[x.s] === bundleOnly).length
   box.replaceChildren(
+    el('div', { class: 'k' }, L('单击终点名称：在图中用黄色标出；双击：打开该分区的说明', 'Click an end-point name to mark it in yellow; double-click to open that parcel')),
     el('div', {}, sw('#b91c1c'), el('span', { class: 'k' }, L('起点 ', 'From ')), v ? titleOf(v) : ''),
     bundleOnly != null ? el('div', {}, sw('linear-gradient(90deg,#22c55e,#3b82f6)'), el('span', { class: 'k' }, L('纤维束 ', 'Bundle ')), bn(bundleOnly)) : null,
     el('div', {}, sw('#2563eb'), el('span', { class: 'k' }, L('终点 ', 'To ')), ends.length ? null : L('无（另一端不在已收录的分区里）', 'none (far ends fall in no parcel)')),
     el('div', { class: 'ends' }, ends.map(t => el('div', {}, link(t), t.info?.anat ? el('span', { class: 'k' }, L(`（${t.info.anat}）`, ` (${t.info.anat})`)) : null, ' ', el('span', { class: 'cnt' }, L(`${nOf(t)} 条`, `${nOf(t)}`)), t.prob != null ? el('span', { class: 'prob', title: L('人群概率', 'Population probability') }, `${t.prob}%`) : null))),
-    el('div', { class: 'k' }, L('流线颜色表示走向；点名称查看该分区', 'Streamline colour shows direction; click a name to open that parcel')))
+    pickKey ? el('div', {}, sw('#facc15'), el('span', { class: 'k' }, L('黄色 = 点中的终点', 'yellow = the end point you clicked'))) : null,
+    el('div', { class: 'k' }, L('流线颜色表示走向', 'Streamline colour shows direction')))
   box.hidden = false
 }
 // 选中某一束时：它的流线另一端落在哪些区（终点），按条数排；并把这些区涂成蓝色
