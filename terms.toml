@@ -5,7 +5,7 @@
 #   aliases  缩写 / 同义词 / 中文名（匹配时不区分大小写）
 #   [[term.def]] 一个术语可以有多个并列定义，不强行合成一个：
 #     atlas + match   用正则匹配该图谱的分区名（不含左右；Schaefer400 匹配完整名称）。
-#                     可用图谱：HOCPAL、HOSPA、Schaefer400、HCPMMP、Brodmann、TianS4、ThalMIAL。匹配不到任何分区时 build 会报错。
+#                     可用图谱：HOCPAL、HOSPA、Schaefer400、HCPMMP、Brainnetome、Brodmann、Julich、Cerebellum、TianS4、ThalMIAL。匹配不到任何分区时 build 会报错。
 #     sphere + radius 以 MNI 坐标为球心的球（mm）
 #     type            exact = 图谱分区即该术语；approx = 近似范围；sphere = 文献坐标球
 #     note / source   说明与出处
@@ -770,4 +770,162 @@ aliases = ["ventral lateral nucleus", "VL nucleus", "VL thalamus", "ventrolatera
   [[term.def]]
   atlas = "ThalMIAL"
   match = ['^ventrolateral$']
+  type = "exact"
+
+# ── Brodmann 模板里缺的区：用其他图谱的分区近似 ──
+[[term]]
+name = "Brodmann area 31"
+aliases = ["BA31", "BA 31", "Brodmann 31", "area 31"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(31pd|31pv|31a)$']
+  type = "approx"
+  note = "MRIcron 的 Brodmann 模板没有 31 区；这里用 HCP-MMP 中以 31 命名的 3 个分区（后扣带背侧）"
+
+[[term]]
+name = "Brodmann area 33"
+aliases = ["BA33", "BA 33", "Brodmann 33", "area 33"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area 33$']
+  type = "exact"
+  note = "Julich-Brain 的细胞构筑 33 区（胼胝体沟内的窄带）"
+  source = "Palomero-Gallagher et al. 2008；Amunts et al. 2020"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^33pr$']
+  type = "approx"
+  note = "HCP-MMP 的 33pr 只是 33 区的一部分"
+
+[[term]]
+name = "Brodmann area 13"
+aliases = ["BA13", "BA 13", "Brodmann 13", "area 13"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Insular Cortex$']
+  type = "approx"
+  label = "岛叶"
+  note = "Brodmann 的人脑图里没有 13 区。Talairach Daemon 等软件把 BA13 标在岛叶，文献里报告的 BA13 多半指这里"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^13l$']
+  type = "approx"
+  label = "眶额 13 区"
+  note = "另一种用法：Öngür & Price 的眶额皮层 13 区（HCP-MMP 的 13l）"
+
+# ── 海马亚区、中脑核团等（Julich-Brain 细胞构筑图谱）──
+[[term]]
+name = "CA1"
+aliases = ["cornu ammonis 1", "CA1 field", "CA1 区"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^CA1$']
+  type = "exact"
+
+[[term]]
+name = "CA2"
+aliases = ["cornu ammonis 2", "CA2 区"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^CA2$']
+  type = "exact"
+
+[[term]]
+name = "CA3"
+aliases = ["cornu ammonis 3", "CA3 区"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^CA3$']
+  type = "exact"
+
+[[term]]
+name = "Dentate gyrus"
+aliases = ["fascia dentata", "齿状回"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^DG$']
+  type = "exact"
+
+[[term]]
+name = "Subiculum"
+aliases = ["subicular complex", "下托"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Subc$']
+  type = "exact"
+
+[[term]]
+name = "Entorhinal cortex"
+aliases = ["entorhinal", "内嗅皮层"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area EC$']
+  type = "exact"
+
+[[term]]
+name = "Substantia nigra"
+aliases = ["nigra", "黑质"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^SN[CR]$']
+  type = "exact"
+  note = "致密部 + 网状部"
+
+[[term]]
+name = "Subthalamic nucleus"
+aliases = ["STN", "丘脑底核"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^STN$']
+  type = "exact"
+
+[[term]]
+name = "Red nucleus"
+aliases = ["nucleus ruber", "红核"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^NR[mp]$']
+  type = "exact"
+
+[[term]]
+name = "Bed nucleus of the stria terminalis"
+aliases = ["BNST", "bed nucleus", "终纹床核"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^BST$']
+  type = "exact"
+
+[[term]]
+name = "Basal forebrain"
+aliases = ["nucleus basalis", "nucleus basalis of Meynert", "基底前脑"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Ch ']
+  type = "approx"
+  note = "胆碱能细胞群 Ch1–3 和 Ch4（Meynert 基底核）"
+
+# ── 小脑 ──
+[[term]]
+name = "Cerebellum"
+aliases = ["cerebellar", "小脑"]
+  [[term.def]]
+  atlas = "Cerebellum"
+  match = ['^(Lobule|Crus|Vermis)']
+  type = "exact"
+  note = "全部小叶分区，不含深部核团"
+
+[[term]]
+name = "Cerebellar vermis"
+aliases = ["vermis", "小脑蚓部"]
+  [[term.def]]
+  atlas = "Cerebellum"
+  match = ['^Vermis']
+  type = "exact"
+
+[[term]]
+name = "Dentate nucleus"
+aliases = ["cerebellar dentate", "齿状核"]
+  [[term.def]]
+  atlas = "Cerebellum"
+  match = ['^Dentate nucleus$']
   type = "exact"

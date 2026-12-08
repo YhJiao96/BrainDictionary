@@ -41,7 +41,8 @@ TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签�
   和使用的任务类型（如 n-back）。数据取自 Brainnetome 图谱为每个分区给出的显著结果；其他图谱的分区和坐标
   按所在位置对应到 Brainnetome 分区。
 - **纤维束面板**（可开关）：画出与当前脑区相连的流线，列出所属纤维束和主要连接区；
-  单击连接区显示蓝色轮廓，双击跳转过去。流线是抽样示意，百分比不代表连接强度。
+  连接区统一用 HCP-MMP 分区命名，并附 Brodmann 区、解剖名和常用术语（缩写 + 中文）。
+  单击连接区后只显示它和当前选区之间的流线，两个区分别涂成实心蓝 / 红；双击跳转过去。流线是抽样示意，百分比不代表连接强度。
 - 左栏的“显示”勾选框决定列出哪些信息。
 
 ## 统一空间
@@ -71,7 +72,9 @@ TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签�
 | Schaefer 2018 | 400 分区，7 网络 | MNI 版 | 原生 fs_LR | TemplateFlow / CBIG |
 | HCP-MMP 1.0（Glasser） | 180 分区 × 左右，如 8Av、9-46d、p32 | 近似版（DSI Studio 图谱库） | 原生 fs_LR | 公开镜像（官方为 BALSA）；网络归属来自 ColeAnticevicNetPartition |
 | Brainnetome（Fan 2016） | 210 皮层 + 36 皮层下分区，如 A9/46d、rHipp；带行为域 / 范式类别 | DSI Studio 图谱库 | 原生 fs_LR（CHCP 仓库） | atlas.brainnetome.org |
-| Brodmann | BA1–48（缺 12–16、31、33） | MRIcron 模板 | 由体积投影 | MRIcron 仓库 |
+| Brodmann | BA1–48（缺 12–16、31、33；13、31、33 另用 HCP-MMP / Julich-Brain / 岛叶近似） | MRIcron 模板 | 由体积投影 | MRIcron 仓库 |
+| Julich-Brain 3.1 | 细胞构筑图谱 200 个区 × 左右：海马亚区（CA1–3、DG、下托）、杏仁核和丘脑核团、黑质、红核、STN、基底前脑等 | MNI2009c | 皮层区由体积投影，其余 3D 网格 | EBRAINS 公开存储（CC BY-NC-SA） |
+| 小脑（Diedrichsen 2009，SUIT） | 28 个小叶分区 + 6 个深部核团 | 原生 | 3D 网格 | TemplateFlow（CC BY） |
 | Melbourne 皮层下（Tian 2020，S4） | 54 个亚区：海马头 / 体 / 尾、丘脑、纹状体、杏仁核、苍白球、伏隔核壳 / 核 | 原生 | 3D 网格 | 作者仓库 |
 | 丘脑核团（Najdenovska 2018） | 7 组核团 × 左右 | MNI2009c | 3D 网格 | TemplateFlow |
 

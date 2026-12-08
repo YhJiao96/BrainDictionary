@@ -34,6 +34,7 @@ GH = "https://raw.githubusercontent.com"
 CBIG = (f"{GH}/ThomasYeoLab/CBIG/master/stable_projects/brain_parcellation/"
         "Schaefer2018_LocalGlobal/Parcellations/HCP/fslr32k/cifti/")
 TIAN = f"{GH}/yetianmed/subcortex/master/Group-Parcellation/3T/Subcortex-Only/"
+JB = "https://data-proxy.ebrains.eu/api/v1/public/buckets/d-f1fe19e8-99bd-44bc-9616-a52850680777/maximum-probability-maps_MPMs_207-areas/"
 MMP_NAME = "Q1-Q6_RelatedValidation210.CorticalAreas_dil_Final_Final_Areas_Group_Colors.32k_fs_LR.dlabel.nii"
 NVERT = 32492
 
@@ -52,6 +53,13 @@ FILES = {
     "Tian_Subcortex_S4_3T_label.txt": TIAN + "Tian_Subcortex_S4_3T_label.txt",
     f"{MNI09}_res-01_atlas-MIAL67ThalamicNuclei_dseg.nii.gz": f"{TF}/{MNI09}/{MNI09}_res-01_atlas-MIAL67ThalamicNuclei_dseg.nii.gz",
     f"{MNI09}_atlas-MIAL67ThalamicNuclei_dseg.tsv": f"{TF}/{MNI09}/{MNI09}_atlas-MIAL67ThalamicNuclei_dseg.tsv",
+    # 小脑：Diedrichsen 2009 的 SUIT 解剖分区（TemplateFlow 上已重采样到本项目模板）
+    f"{MNI}_res-01_atlas-Diedrichsen2009_dseg.nii.gz": f"{TF}/{MNI}/{MNI}_res-01_atlas-Diedrichsen2009_dseg.nii.gz",
+    f"{MNI}_res-01_atlas-Diedrichsen2009_dseg.tsv": f"{TF}/{MNI}/{MNI}_res-01_atlas-Diedrichsen2009_dseg.tsv",
+    # Julich-Brain 3.1 细胞构筑图谱：左右半球各一个最大概率图（EBRAINS 公开存储），名称表取自 siibra 的配置
+    "JulichBrainAtlas_3.1_207areas_MPM_lh_MNI152.nii.gz": JB + "JulichBrainAtlas_3.1_207areas_MPM_lh_MNI152.nii.gz",
+    "JulichBrainAtlas_3.1_207areas_MPM_rh_MNI152.nii.gz": JB + "JulichBrainAtlas_3.1_207areas_MPM_rh_MNI152.nii.gz",
+    "mni152-jba31-labelled.json": f"{GH}/FZJ-INM1-BDA/siibra-configurations/master/maps/mni152-jba31-labelled.json",
     "brodmann.nii.gz": f"{GH}/neurolabusc/MRIcron/master/Resources/templates/brodmann.nii.gz",
     # Brainnetome：体积版取自 DSI Studio 图谱库，表面版取自 Chinese HCP 仓库；行为域 / 范式画像在官网
     "Brainnectome.nii.gz": f"{GH}/frankyeh/data-atlas/main/human/Brainnectome.nii.gz",
@@ -111,7 +119,7 @@ ATLASES = {
     "Brodmann": dict(
         name="Brodmann 分区（MRIcron 模板）", short="Brodmann", kind="cortical",
         dseg="brodmann.nii.gz", names="ba", lr_offset=100, surf="projected",
-        note="在单个模板脑上的近似划分，不是细胞构筑学实测；缺 BA12–16、31、33",
+        note="在单个模板脑上的近似划分，不是细胞构筑学实测；缺 BA12–16、31、33（13、31、33 另用其他图谱的分区近似）",
         citation="Rorden & Brett 2000（MRIcron）",
         license="随 MRIcron 分发（BSD）；使用时从 MRIcron 仓库读取"),
     "TianS4": dict(
@@ -119,6 +127,20 @@ ATLASES = {
         dseg="Tian_Subcortex_S4_3T_1mm.nii.gz", names="Tian_Subcortex_S4_3T_label.txt", value_offset=1,
         citation="Tian et al. 2020, Nat Neurosci",
         license="Melbourne Subcortex Atlas License（可自由使用，需引用原文）；使用时从作者仓库读取"),
+    "Julich": dict(
+        name="Julich-Brain 3.1（细胞构筑图谱，207 区）", short="Julich-Brain", kind="mixed",
+        dseg="JulichBrainAtlas_3.1_207areas_MPM_lh_MNI152.nii.gz", dseg_r="JulichBrainAtlas_3.1_207areas_MPM_rh_MNI152.nii.gz",
+        r_offset=300, names="julich", surf="projected",
+        note="基于 10 例尸检脑切片的细胞构筑概率图（最大概率版）；含海马亚区、杏仁核和丘脑核团、黑质、红核等。"
+             "原图谱在 MNI152 2009c 非线性空间，与本项目模板有约 1–2 mm 偏差；皮层尚未全部覆盖",
+        citation="Amunts et al. 2020, Science",
+        license="CC BY-NC-SA 4.0；使用时从 EBRAINS 公开存储读取"),
+    "Cerebellum": dict(
+        name="小脑分叶（Diedrichsen 2009，SUIT）", short="小脑", kind="subcortical",
+        dseg=f"{MNI}_res-01_atlas-Diedrichsen2009_dseg.nii.gz", names=f"{MNI}_res-01_atlas-Diedrichsen2009_dseg.tsv",
+        note="28 个小叶分区（左、右、蚓部）和 6 个小脑深部核团",
+        citation="Diedrichsen et al. 2009, NeuroImage; Diedrichsen et al. 2011",
+        license="CC BY；使用时从 TemplateFlow 读取"),
     "ThalMIAL": dict(
         name="丘脑核团（Najdenovska 2018，7 组）", short="丘脑核团", kind="subcortical",
         dseg=f"{MNI09}_res-01_atlas-MIAL67ThalamicNuclei_dseg.nii.gz",
@@ -184,6 +206,9 @@ def load_volume(aid):
     shape, affine = template()
     img = nib.load(RAW / a["dseg"])
     vol = np.rint(np.asanyarray(img.dataobj)).astype(np.uint16)
+    if a.get("dseg_r"):           # 左右半球分成两个文件：右半球的编号加上偏移后并进来
+        r = np.rint(np.asanyarray(nib.load(RAW / a["dseg_r"]).dataobj)).astype(np.uint16)
+        vol = np.where((vol == 0) & (r > 0), r + a["r_offset"], vol).astype(np.uint16)
     if img.shape != shape or not np.allclose(img.affine, affine):
         m = np.linalg.inv(img.affine) @ affine           # 模板体素 → 源体素
         vol = ndimage.affine_transform(vol, m[:3, :3], offset=m[:3, 3], output_shape=shape, order=0)
@@ -226,6 +251,9 @@ def surface_projected(vol, affine, pts, max_dist=3.0):
     return np.concatenate(out).astype(np.uint16)
 
 
+JULICH_DESC = {}
+
+
 def read_names(aid, present):
     """返回 [(id, 显示名, 基础名, 半球)]。基础名用于术语匹配，不含左右。"""
     a = ATLASES[aid]
@@ -240,6 +268,20 @@ def read_names(aid, present):
         for k, n in sorted(table.items()):
             m = re.fullmatch(r"([LR])_(.+)_ROI", n)
             out.append((k, f"{m.group(2)} ({m.group(1)})", m.group(2), m.group(1)))
+    elif src == "julich":
+        idx = json.loads((RAW / "mni152-jba31-labelled.json").read_text())["indices"]
+        rows = []
+        for full, v in idx.items():
+            n, side = full.rsplit(" - ", 1)
+            m = re.fullmatch(r"(.+?) \((.+)\)", n)
+            if "GapMap" in n:                 # GapMap 是尚未定界皮层的填充区，不算分区
+                continue
+            rows.append((v[0]["label"] + (a["r_offset"] if side.startswith("right") else 0), m.group(1), m.group(2), side[0].upper()))
+        dup = {s for s in {r[1] for r in rows} if len({r[2] for r in rows if r[1] == s}) > 1}       # 如 CM：杏仁核 / 丘脑各一个
+        for i, short, desc, h in sorted(rows):
+            base = f"{short} {desc.split(',')[0]}" if short in dup else short
+            JULICH_DESC[i] = desc
+            out.append((i, f"{base} ({h})", base, h))
     elif src == "Brainnectome.txt":
         for line in (RAW / src).read_text().splitlines():
             i, n = line.split()[:2]
@@ -268,6 +310,14 @@ def read_names(aid, present):
             if a.get("skip") and re.search(a["skip"], n):
                 continue
             n = n.replace("Ventrical", "Ventricle")
+            if m := re.fullmatch(r"(Left|Right|Vermis)_(.+)", n):         # 小脑：Left_CrusI、Vermis_VI、Right_Dentate
+                lob = m.group(2).replace("I_IV", "I–IV").replace("CrusII", "Crus II").replace("CrusI", "Crus I")
+                base = lob if lob.startswith("Crus") else f"{lob} nucleus" if lob[0] in "DF" or lob == "Interposed" else f"Lobule {lob}"
+                if m.group(1) == "Vermis":
+                    out.append((i + off, f"Vermis {lob}", f"Vermis {lob}", None))
+                else:
+                    out.append((i + off, f"{base} ({m.group(1)[0]})", base, m.group(1)[0]))
+                continue
             if m := re.fullmatch(r"(Left|Right) (.*)", n):
                 out.append((i + off, n, m.group(2), m.group(1)[0]))
             elif m := re.fullmatch(r"thal-([lr])h-(.*)", n):
@@ -291,7 +341,12 @@ def read_atlas(aid, pts):
         if a.get("surf_remap") == "mod210":
             surf = np.where(surf > 210, surf - 210, surf).astype(np.uint16)
     elif a.get("surf") == "projected":
-        surf = surface_projected(vol, affine, pts)
+        cort = vol
+        if a["names"] == "julich":            # 只把皮层分区（Area …）投到表面
+            names = {i: b for i, _, b, _ in read_names(aid, set())}
+            deep = np.array([i for i, b in names.items() if not b.startswith("Area ")])
+            cort = np.where(np.isin(vol, deep), 0, vol)
+        surf = surface_projected(cort, affine, pts)
     present = set(np.unique(vol if vol is not None else surf).tolist()) - {0}
     allpts = np.vstack([pts["L"], pts["R"]])
     parcels = []
@@ -313,8 +368,10 @@ def read_atlas(aid, pts):
         p["centroid"] = [round(float(v), 1) for v in cen]
         if surf is not None:
             p["nvert"] = int((surf == pid).sum())
-            if a["kind"] == "mixed" and p["nvert"] == 0:
+            if a["kind"] == "mixed" and (p["nvert"] == 0 if a["names"] != "julich" else not base.startswith("Area ")):
                 p["sub"] = True          # 混合图谱里的皮层下分区
+        if pid in JULICH_DESC and a["names"] == "julich":
+            p["desc"] = JULICH_DESC[pid]
         parcels.append(p)
     return vol, surf, parcels
 
@@ -423,8 +480,13 @@ def build_terms(P):
         ok = bare_ok(base) and bool(re.search(r"[a-z]", base)) and bool(re.search(r"[A-Z0-9]", base))
         T.add(base if ok else f"BN {base}", [f"BN {base}"], [pdef("Brainnetome", ids, label=f"{base} 分区")], auto=True)
 
+    # Julich-Brain：Area 33、CA1、STN …；两个字母以内的核团名加 “JB ” 前缀，单独出现时按弱别名处理
+    for base, ids in groups("Julich").items():
+        ok = bare_ok(base) and len(base) >= 3
+        T.add(base if ok else f"JB {base}", [f"JB {base}"], [pdef("Julich", ids, label=f"{base} 分区")], auto=True)
+
     # 其余图谱：分区名直接成为术语
-    for aid in ("HOCPAL", "HOSPA", "TianS4", "ThalMIAL"):
+    for aid in ("HOCPAL", "HOSPA", "TianS4", "ThalMIAL", "Cerebellum"):
         for base, ids in groups(aid).items():
             short = re.sub(r" \(.*\)", "", base)
             T.add(short, [], [pdef(aid, ids)], auto=True)
@@ -432,7 +494,7 @@ def build_terms(P):
     # 太短、不能直接匹配的分区名（46、PF、H、A1 …）记成“弱别名”：文中单独出现时也列出来，但提示可能不是它
     for t in T.terms:
         weak = [d["label"][:-3] for d in t["defs"]
-                if d["kind"] == "parcels" and d["atlas"] in ("HCPMMP", "Brainnetome") and d["label"].endswith(" 分区")]
+                if d["kind"] == "parcels" and d["atlas"] in ("HCPMMP", "Brainnetome", "Julich") and d["label"].endswith(" 分区")]
         have = {t["name"], *t["aliases"]}
         weak = sorted({w for w in weak if w not in have})
         if weak:
@@ -522,6 +584,7 @@ def build(_args):
             citation=a["citation"], license=a["license"],
             vol_url=FILES[a["dseg"]] if a["dseg"] else None, lr_offset=a.get("lr_offset", 0), remap=a.get("remap", ""),
             net_url=FILES["cortex_parcel_network_assignments.txt"] if aid == "HCPMMP" else None,
+            vol_url_r=FILES[a["dseg_r"]] if a.get("dseg_r") else None, r_offset=a.get("r_offset", 0),
             bd_url=a.get("bd_url"), pc_url=a.get("pc_url"), surf_remap=a.get("surf_remap", ""),
             surf_method=a.get("surf"), surf_url=(a.get("surf_local") or FILES[a["dlabel"]]) if a.get("surf") == "native" else None,
             parcels=[{k: v for k, v in p.items() if k != "base"} for p in parcels]))
