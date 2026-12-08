@@ -68,13 +68,17 @@
   canvas { width: 100%; height: 100%; display: block; outline: none; }
   .tools { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; z-index: 2; }
   .tools .seg button { padding: 3px 8px; }
-  #legend3d { position: absolute; right: 12px; top: 74px; z-index: 2; max-width: 290px; font-size: 12px; line-height: 1.5; background: #ffffffe6;
+  #legend3d { position: absolute; right: 12px; top: 74px; z-index: 2; max-width: 290px; max-height: calc(100% - 120px); overflow-y: auto; font-size: 12px; line-height: 1.5; background: #ffffffe6;
               border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
   #legend3d .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   #legend3d .k { color: var(--muted); }
   #legend3d .ends { margin-left: 15px; }
   #legend3d a.pick { background: #fef08a; color: #713f12; border-radius: 3px; padding: 0 3px; font-weight: 600; text-decoration: none; }
   body.compact #legend3d { top: auto; bottom: 30px; right: 6px; max-width: 180px; font-size: 11px; }
+  #recenter { position: absolute; top: 8px; right: 12px; z-index: 2; font: inherit; font-size: 12px; color: #fff; background: #ffffff26; border: 1px solid #ffffff66;
+              border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+  #recenter:hover { background: #ffffff40; }
+  #recenter[hidden] { display: none; }
   #projinfo { bottom: 28px; color: #92400e; background: #fffbebdd; border-radius: 4px; padding: 2px 6px; text-align: right; white-space: pre-line; }
   .seg[hidden] { display: none; }
   .hud { position: absolute; right: 12px; bottom: 8px; font-size: 12px; color: var(--muted); z-index: 2;
@@ -195,6 +199,7 @@
     <canvas id="gl3d"></canvas>
   </div>
   <div class="view">
+    <button id="recenter" hidden title="把切片的十字线移回当前目标">⌖ 回到目标</button>
     <div class="hud" id="hud2d">MNI152NLin6Asym 1 mm · 点击切片查看该点所属分区</div>
     <canvas id="gl2d"></canvas>
   </div>
@@ -241,6 +246,7 @@ if (EN) {
   set('#modelsw button', ['Surface: standard', 'Smooth'])
   set('#scalpsw button', ['Scalp: off', 'On'])
   set('#projsw button', ['Scalp projection: off', 'On'])
+  $('#recenter').textContent = '⌖ Back to target'; $('#recenter').title = 'Move the slice crosshair back to the current target'
   set('#bothsw button', ['Both sides'])
   $('#projsw').title = 'Project the target onto the nearest point of the scalp and show the distance'
   $('#bothsw').title = 'Show a region written as left / right on both sides (same as “Hemisphere: Both” in the left panel)'
@@ -479,10 +485,13 @@ await nv2.loadVolumes([
   { url: dict.sources.t1 },
   { url: 'data/blank.nii.gz', colormap: 'red', cal_min: 0.5, cal_max: 1, opacity: 0.6 },
   { url: 'data/blank.nii.gz', colormap: 'blue', cal_min: 0.5, cal_max: 1, opacity: 0.6 },
+  { url: 'data/blank.nii.gz', colormap: 'green', cal_min: 0.5, cal_max: 1, opacity: 1 },
 ])
 nv2.setSliceType(SLICE_TYPE.MULTIPLANAR)
-const maskVol = nv2.volumes[1], hiVol = nv2.volumes[2]
-for (const v of [maskVol, hiVol]) Object.assign(v, { cal_min: 0.5, cal_max: 1 })
+const maskVol = nv2.volumes[1], hiVol = nv2.volumes[2], pickVol = nv2.volumes[3]
+for (const v of [maskVol, hiVol, pickVol]) Object.assign(v, { cal_min: 0.5, cal_max: 1 })
+nv2.addColormap('bdyellow', { R: [0, 250, 250], G: [0, 204, 204], B: [0, 21, 21], A: [0, 255, 255], I: [0, 1, 255] })      // 图例里点中的终点：不透明的黄色
+nv2.setColormap(pickVol.id, 'bdyellow')
 nv2.onLocationChange = msg => { if (msg?.mm) describePoint([...msg.mm].slice(0, 3)).then(t => { $('#hud2d').textContent = t }) }
 $('#loading').remove()
 let slicesOn = !compact
@@ -757,11 +766,13 @@ async function draw(sel) {
   applyView(view, focus)
   lastFocus = focus
   if (goto) nv2.scene.crosshairPos = nv2.mm2frac(goto)
+  lastGoto = goto; $('#recenter').hidden = !goto
   nv2.updateGLVolume()
   nv3.drawScene()
   if (current === sel) updateTracts()
 }
-let current = null, lastFocus = null
+let current = null, lastFocus = null, lastGoto = null
+$('#recenter').addEventListener('click', () => { if (lastGoto) { nv2.scene.crosshairPos = nv2.mm2frac(lastGoto); nv2.drawScene() } })
 
 function nearestVertex(c) {
   let best = { dist: Infinity }
@@ -1390,6 +1401,7 @@ let hiKey = null
 function clearHilite(redraw = true) {
   for (const m of [...hiExtras, ...pickMeshes]) nv3.removeMesh(m)
   hiExtras = []; pickMeshes = []; pickKey = null
+  pickVol.img.fill(0)
   if (hiKey && redraw && tractRes) showFibers(tractRes.T, shownList())      // 恢复显示全部相连的流线
   hiKey = null
   for (const m of Object.values(cortex)) m.layers[1].values.fill(0)
@@ -1433,7 +1445,10 @@ async function pickEnd(t) {
   const key = t.a.id + ':' + t.p.id, was = pickKey
   for (const m of pickMeshes) nv3.removeMesh(m)
   pickMeshes = []; pickKey = null
+  pickVol.img.fill(0)
+  const labV = await labelVol(t.a.id)
   if (was !== key) {
+    if (labV) for (let i = 0; i < labV.length; i++) if (labV[i] === t.p.id) pickVol.img[i] = 1
     if (t.a.surf_method && !t.p.sub) {
       const sl = await labelSurf(t.a.id)
       ;['L', 'R'].forEach((h, hi) => {
@@ -1443,8 +1458,9 @@ async function pickEnd(t) {
     } else { const lab = await labelVol(t.a.id); if (lab) pickMeshes.push(parcelMesh(lab, t.p.id, YELLOW)) }
     for (const m of pickMeshes) nv3.addMesh(m)
     pickKey = key
-    nv2.scene.crosshairPos = nv2.mm2frac(t.p.c); nv2.drawScene()
+    nv2.scene.crosshairPos = nv2.mm2frac(t.p.c)          // 切片的十字线移到黄色区；右上角“回到目标”可以移回去
   }
+  nv2.updateGLVolume(); nv2.drawScene()
   renderLegend(); nv3.drawScene()
 }
 // 3D 图右侧的图例：红 = 起点（当前选区），蓝 = 终点；终点名称可以点进去看该分区的说明
@@ -1457,15 +1473,16 @@ function renderLegend() {
   const link = t => el('a', { class: 'lk' + (pickKey === t.a.id + ':' + t.p.id ? ' pick' : ''), href: '#',
     onclick: e => { e.preventDefault(); pickEnd(t) }, ondblclick: e => { e.preventDefault(); clearHilite(false); go(parcelView(t.a, t.p)) } }, t.p.name)
   const inEnds = one && R.ends ? [...R.ends.cortical, ...R.ends.deep].find(t => t.a === one.a && t.p === one.p) : null
-  const ends = one ? [inEnds ?? one] : [...R.ends.cortical, ...R.ends.deep]
+  let ends = one ? [inEnds ?? one] : [...R.ends.cortical, ...R.ends.deep]
   const nOf = t => R.by.get(t.a.id + ':' + t.p.id).filter(x => bundleOnly == null || R.T.sb[x.s] === bundleOnly).length
+  ends = ends.slice().sort((x, y) => nOf(y) - nOf(x))         // 皮层和皮层下的终点合在一起按条数排
   box.replaceChildren(
     el('div', { class: 'k' }, L('单击终点名称：在图中用黄色标出；双击：打开该分区的说明', 'Click an end-point name to mark it in yellow; double-click to open that parcel')),
     el('div', {}, sw('#b91c1c'), el('span', { class: 'k' }, L('起点 ', 'From ')), v ? titleOf(v) : ''),
-    bundleOnly != null ? el('div', {}, sw('linear-gradient(90deg,#22c55e,#3b82f6)'), el('span', { class: 'k' }, L('纤维束 ', 'Bundle ')), bn(bundleOnly)) : null,
+    ...(bundleOnly != null ? [el('div', {}, sw('linear-gradient(90deg,#22c55e,#3b82f6)'), el('span', { class: 'k' }, L('纤维束 ', 'Bundle ')), bn(bundleOnly))] : []),
     el('div', {}, sw('#2563eb'), el('span', { class: 'k' }, L('终点 ', 'To ')), ends.length ? null : L('无（另一端不在已收录的分区里）', 'none (far ends fall in no parcel)')),
     el('div', { class: 'ends' }, ends.map(t => el('div', {}, link(t), t.info?.anat ? el('span', { class: 'k' }, L(`（${t.info.anat}）`, ` (${t.info.anat})`)) : null, ' ', el('span', { class: 'cnt' }, L(`${nOf(t)} 条`, `${nOf(t)}`)), t.prob != null ? el('span', { class: 'prob', title: L('人群概率', 'Population probability') }, `${t.prob}%`) : null))),
-    pickKey ? el('div', {}, sw('#facc15'), el('span', { class: 'k' }, L('黄色 = 点中的终点', 'yellow = the end point you clicked'))) : null,
+    ...[pickKey ? el('div', {}, sw('#facc15'), el('span', { class: 'k' }, L('黄色 = 点中的终点（切片里也标出）', 'yellow = the end point you clicked (also on the slices)'))) : null].filter(Boolean),
     el('div', { class: 'k' }, L('流线颜色表示走向', 'Streamline colour shows direction')))
   box.hidden = false
 }
@@ -1507,7 +1524,7 @@ const shownList = () => bundleOnly == null ? tractRes.list : tractRes.list.filte
 const cjk = s => /[\u4e00-\u9fff]/.test(s)
 async function unify(a, p) {
   const deep = a.kind === 'subcortical' || p.sub          // 皮层下结构不去对应皮层图谱
-  const hits = deep ? [] : await lookup(p.c, ['HCPMMP', 'Brodmann', 'HOCPAL'])
+  const hits = deep ? [] : await lookup(p.c, ['HCPMMP', 'Brodmann', 'HOCPAL', 'HOSPA'])
   const by = Object.fromEntries(hits.filter(h => h.p && h.dist <= 3).map(h => [h.atlas.id, h.p]))
   by[a.id] = p
   // 人工维护的术语里，包含这个位置、范围最小的那个
@@ -1538,7 +1555,8 @@ async function unify(a, p) {
   const isBA = t => /^Brodmann area/i.test(t.name) || t.aliases.some(x => /^BA ?\d+$/.test(x))
   const label = t => [t.aliases.find(x => /^[A-Za-z0-9]{2,6}$/.test(x) && x !== x.toLowerCase()) ?? t.name, EN ? null : t.aliases.find(cjk)].filter(Boolean).join(' ')
   let an = null
-  for (const [aid, q] of [[a.id, p], ...(by.HOCPAL && a.id !== 'HOCPAL' ? [['HOCPAL', by.HOCPAL]] : [])]) {
+  for (const [aid, q] of [[a.id, p], ...(by.HOCPAL && a.id !== 'HOCPAL' ? [['HOCPAL', by.HOCPAL]] : []),
+    ...(by.HOSPA && a.id !== 'HOSPA' && !/White Matter|Cerebral Cortex|Ventricle/.test(by.HOSPA.name) ? [['HOSPA', by.HOSPA]] : [])]) {      // 海马、杏仁核等在皮层下图谱里
     for (const t of termsOf[aid + ':' + q.id] ?? []) {
       if (t.auto || isBA(t)) continue
       const ds = t.defs.filter(d => d.atlas === aid && d.ids?.includes(q.id))
