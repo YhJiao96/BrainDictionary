@@ -2,7 +2,7 @@
 // 文字只存在浏览器本地的 session 存储里，由侧边栏用 postMessage 交给查看器页面，不放进网址。
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: 'braindict', title: '在 BrainDict 中查看 “%s”', contexts: ['selection'] })
+  chrome.contextMenus.create({ id: 'braindict', title: chrome.i18n.getMessage('menu'), contexts: ['selection'] })
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
 })
 

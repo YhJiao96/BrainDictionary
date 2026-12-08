@@ -1,0 +1,133 @@
+"""词典里中文说明的英文版。build 时按原文查表，生成 *_en 字段；查不到的会在 build 时列出来。"""
+import re
+
+EN = {
+    # ── 图谱 ──
+    "Harvard-Oxford 皮层（分左右，maxprob 25%）": "Harvard-Oxford cortical (lateralized, maxprob 25%)",
+    "随 FSL 分发，条款见 FSL 许可；使用时从 TemplateFlow 读取": "Distributed with FSL under the FSL licence; loaded from TemplateFlow at run time",
+    "Harvard-Oxford 皮层下（maxprob 25%）": "Harvard-Oxford subcortical (maxprob 25%)",
+    "HO 皮层下": "HO subcortical",
+    "同 Harvard-Oxford 皮层图谱": "Same as the Harvard-Oxford cortical atlas",
+    "Schaefer 2018（400 分区，7 网络）": "Schaefer 2018 (400 parcels, 7 networks)",
+    "MIT（CBIG 仓库）；使用时从 TemplateFlow / CBIG 读取": "MIT (CBIG repository); loaded from TemplateFlow / CBIG at run time",
+    "HCP-MMP 1.0（Glasser 360 分区）": "HCP-MMP 1.0 (Glasser, 360 areas)",
+    "表面版是原生数据；体积版是投到 ICBM152 2009a 模板上的近似版本（来自 DSI Studio 图谱库）":
+        "The surface version is the native data; the volume is an approximate projection onto the ICBM152 2009a template (from the DSI Studio atlas library)",
+    "WU-Minn HCP 开放数据使用条款；表面文件随本仓库分发（条款见 docs/data/atlas/README.md）":
+        "WU-Minn HCP Open Access Data Use Terms; the surface file is redistributed in this repository (see docs/data/atlas/README.md)",
+    "Brainnetome（Fan 2016，246 分区）": "Brainnetome (Fan 2016, 246 regions)",
+    "210 个皮层分区 + 36 个皮层下分区；每个分区带 BrainMap 行为域和范式类别画像":
+        "210 cortical + 36 subcortical regions; each has a BrainMap behavioral-domain and paradigm-class profile",
+    "Brainnetome Center：非商业使用，需署名并以相同方式共享；使用时从公开仓库和官网读取":
+        "Brainnetome Center: non-commercial, attribution, share-alike; loaded from public repositories and the atlas website at run time",
+    "Brodmann 分区（MRIcron 模板）": "Brodmann areas (MRIcron template)",
+    "在单个模板脑上的近似划分，不是细胞构筑学实测；缺 BA12–16、31、33（13、31、33 另用其他图谱的分区近似）":
+        "An approximate drawing on a single template brain, not measured cytoarchitecture; BA12–16, 31 and 33 are missing (13, 31 and 33 are approximated with other atlases)",
+    "随 MRIcron 分发（BSD）；使用时从 MRIcron 仓库读取": "Distributed with MRIcron (BSD); loaded from the MRIcron repository at run time",
+    "Melbourne 皮层下图谱（Tian 2020，Scale IV，54 分区）": "Melbourne Subcortex Atlas (Tian 2020, Scale IV, 54 regions)",
+    "Melbourne Subcortex Atlas License（可自由使用，需引用原文）；使用时从作者仓库读取":
+        "Melbourne Subcortex Atlas License (free to use with citation); loaded from the authors' repository at run time",
+    "Julich-Brain 3.1（细胞构筑图谱，207 区）": "Julich-Brain 3.1 (cytoarchitectonic atlas, 207 areas)",
+    "基于 10 例尸检脑切片的细胞构筑概率图（最大概率版）；含海马亚区、杏仁核和丘脑核团、黑质、红核等。原图谱在 MNI152 2009c 非线性空间，与本项目模板有约 1–2 mm 偏差；皮层尚未全部覆盖":
+        "Cytoarchitectonic probability maps from 10 post-mortem brains (maximum-probability version); includes hippocampal subfields, amygdala and thalamic nuclei, substantia nigra, red nucleus, etc. The atlas is in MNI152 2009c nonlinear space, about 1–2 mm off this project's template; the cortex is not yet fully covered",
+    "CC BY-NC-SA 4.0；使用时从 EBRAINS 公开存储读取": "CC BY-NC-SA 4.0; loaded from EBRAINS public storage at run time",
+    "小脑分叶（Diedrichsen 2009，SUIT）": "Cerebellar lobules (Diedrichsen 2009, SUIT)",
+    "小脑": "Cerebellum",
+    "28 个小叶分区（左、右、蚓部）和 6 个小脑深部核团": "28 lobular regions (left, right, vermis) and 6 deep cerebellar nuclei",
+    "CC BY；使用时从 TemplateFlow 读取": "CC BY; loaded from TemplateFlow at run time",
+    "丘脑核团（Najdenovska 2018，7 组）": "Thalamic nuclei (Najdenovska 2018, 7 groups)",
+    "丘脑核团": "Thalamic nuclei",
+    "原图谱在 MNI152NLin2009cAsym 空间，与本项目模板有约 1–2 mm 偏差": "The atlas is in MNI152NLin2009cAsym space, about 1–2 mm off this project's template",
+    "使用时从 TemplateFlow 读取": "Loaded from TemplateFlow at run time",
+    # ── 术语定义 ──
+    "额中回包含 DLPFC，但范围更大（后部含 FEF / 前运动区）": "The middle frontal gyrus contains the DLPFC but is larger (its posterior part includes FEF / premotor cortex)",
+    "控制网络的外侧前额叶分区": "Lateral prefrontal parcels of the control network",
+    "基于疗效的优化靶点": "Efficacy-based optimized target",
+    "由疗效差异种子图得到的最优点": "Optimum derived from the efficacy-difference seed map",
+    "sgACC 负相关峰值": "sgACC anticorrelation peak",
+    "与膝下扣带种子点功能连接负相关最强处": "Site most anticorrelated with the subgenual cingulate seed",
+    "F3 电极位置": "F3 electrode site",
+    "Herwig 2003 的 EEG F3 位点": "EEG F3 site from Herwig 2003",
+    "BA9 中心": "Center of BA9",
+    "BA46 中心": "Center of BA46",
+    "5 cm 法平均位置": "Average 5-cm-rule site",
+    "Glasser 2016 的 22 个区组中 Dorsolateral Prefrontal 区组的全部 13 个分区（已对照公开整理表核对）；文献里的 DLPFC 范围不统一，所以仍标为近似":
+        "All 13 areas of the Dorsolateral Prefrontal section among Glasser 2016's 22 sections (checked against a public table); DLPFC is used inconsistently in the literature, so this is still marked approximate",
+    "以额下回（三角部 + 岛盖部）近似，不含眶部": "Approximated by the inferior frontal gyrus (pars triangularis + opercularis), without pars orbitalis",
+    "三角部 + 岛盖部（Harvard-Oxford 不单列眶部）": "Pars triangularis + opercularis (Harvard-Oxford has no separate pars orbitalis)",
+    "通常指左侧额下回三角部 + 岛盖部（BA44/45）": "Usually the left inferior frontal gyrus, pars triangularis + opercularis (BA44/45)",
+    "仅以旁扣带回近似；额上回内侧面未包含": "Approximated by the paracingulate gyrus only; the medial superior frontal gyrus is not included",
+    "旁扣带回 + 额内侧皮层；额上回内侧面未包含": "Paracingulate gyrus + frontal medial cortex; the medial superior frontal gyrus is not included",
+    "内侧面的 9、8B、10、32 区；不含 24 区（ACC）和 25 区。Glasser 2016 没有单独的 mPFC 区组，这些分区都在 Anterior Cingulate and Medial Prefrontal 区组内（已核对）":
+        "Medial areas 9, 8B, 10 and 32; excludes area 24 (ACC) and area 25. Glasser 2016 has no separate mPFC section; these areas all belong to the Anterior Cingulate and Medial Prefrontal section (checked)",
+    "额内侧皮层 + 胼胝体下皮层": "Frontal medial cortex + subcallosal cortex",
+    "Harvard-Oxford 的额极范围很大，远超 BA10": "The Harvard-Oxford frontal pole is very large, well beyond BA10",
+    "中央前回，含 M1 和部分前运动皮层": "Precentral gyrus, including M1 and part of premotor cortex",
+    "中央后回": "Postcentral gyrus",
+    "Harvard-Oxford 中称 Juxtapositional Lobule Cortex；未区分 SMA 与 pre-SMA": "Called Juxtapositional Lobule Cortex in Harvard-Oxford; SMA and pre-SMA are not separated",
+    "24 区、33 区及 32 区扣带部分；不含膝下的 25 区": "Areas 24, 33 and the cingulate part of 32; excludes subgenual area 25",
+    "整个前扣带回，未单独切出背侧部分": "The whole anterior cingulate gyrus; the dorsal part is not separated",
+    "突显网络内侧分区（含部分 SMA / 内侧额叶）": "Medial parcels of the salience network (includes part of SMA / medial frontal cortex)",
+    "胼胝体下皮层，范围大于 BA25": "Subcallosal cortex, larger than BA25",
+    "sgACC 种子点": "sgACC seed",
+    "八个文献坐标的平均；10 mm 半径见 Fox et al. 2013, NeuroImage": "Average of eight published coordinates; 10 mm radius as in Fox et al. 2013, NeuroImage",
+    "默认网络的 PCC / 楔前叶分区": "PCC / precuneus parcels of the default network",
+    "突显网络的额岛盖 / 前岛分区，含额岛盖": "Frontal operculum / anterior insula parcels of the salience network, including the frontal operculum",
+    "缘上回 + 角回": "Supramarginal gyrus + angular gyrus",
+    "角回 + 缘上回后部；TPJ 没有公认的解剖边界": "Angular gyrus + posterior supramarginal gyrus; the TPJ has no agreed anatomical boundary",
+    "背侧注意网络后部分区，范围大于 IPS": "Posterior parcels of the dorsal attention network, larger than the IPS",
+    "颞横回（Heschl 回）": "Transverse temporal (Heschl's) gyrus",
+    "通常指左侧颞上回后部；边界没有统一定义": "Usually the left posterior superior temporal gyrus; no agreed boundary",
+    "颞叶梭状皮层（前 / 后）+ 颞枕梭状皮层 + 枕叶梭状回": "Temporal fusiform cortex (anterior / posterior) + temporal occipital fusiform cortex + occipital fusiform gyrus",
+    "距状沟内皮层；V1 还延伸到枕极": "Intracalcarine cortex; V1 also extends to the occipital pole",
+    "Harvard-Oxford 的外侧枕叶皮层范围远大于功能定义的 LOC": "The Harvard-Oxford lateral occipital cortex is much larger than the functionally defined LOC",
+    "头（3 个亚区）+ 体 + 尾": "Head (3 subregions) + body + tail",
+    "外侧 + 内侧两个亚区": "Lateral + medial subregions",
+    "8 个功能亚区": "8 functional subregions",
+    "7 组核团合并": "7 nuclear groups combined",
+    "未区分内侧部（GPi）和外侧部（GPe）": "Internal (GPi) and external (GPe) segments are not separated",
+    "前部 + 后部（不是 GPi / GPe 的划分）": "Anterior + posterior (not the GPi / GPe division)",
+    "壳 + 核": "Shell + core",
+    "仅伏隔核；腹侧纹状体还包括尾状核和壳核的腹侧部分": "Nucleus accumbens only; the ventral striatum also includes the ventral caudate and putamen",
+    "尾状核 + 壳核 + 伏隔核": "Caudate + putamen + nucleus accumbens",
+    "壳核 + 苍白球": "Putamen + globus pallidus",
+    "不含丘脑底核和黑质（Harvard-Oxford 未收录）": "Excludes the subthalamic nucleus and substantia nigra (not in Harvard-Oxford)",
+    "Yeo et al. 2011 七网络划分": "Yeo et al. 2011 seven-network parcellation",
+    "海马头的 3 个亚区": "3 subregions of the hippocampal head",
+    "海马体 + 尾": "Hippocampal body + tail",
+    "功能连接划分的外侧亚区，不等同于基底外侧核群（BLA）": "Lateral subregion from a connectivity-based parcellation; not the same as the basolateral complex (BLA)",
+    "功能连接划分的内侧亚区，不等同于中央内侧核群": "Medial subregion from a connectivity-based parcellation; not the same as the centromedial complex",
+    "MRIcron 的 Brodmann 模板没有 31 区；这里用 HCP-MMP 中以 31 命名的 3 个分区（后扣带背侧）":
+        "The MRIcron Brodmann template has no area 31; the three HCP-MMP areas named 31 (dorsal posterior cingulate) are used instead",
+    "Julich-Brain 的细胞构筑 33 区（胼胝体沟内的窄带）": "Cytoarchitectonic area 33 of Julich-Brain (a thin strip in the callosal sulcus)",
+    "HCP-MMP 的 33pr 只是 33 区的一部分": "HCP-MMP 33pr is only part of area 33",
+    "岛叶": "Insula",
+    "Brodmann 的人脑图里没有 13 区。Talairach Daemon 等软件把 BA13 标在岛叶，文献里报告的 BA13 多半指这里":
+        "Brodmann's human map has no area 13. Software such as the Talairach Daemon labels the insula as BA13, which is what most papers reporting BA13 mean",
+    "眶额 13 区": "Orbitofrontal area 13",
+    "另一种用法：Öngür & Price 的眶额皮层 13 区（HCP-MMP 的 13l）": "Alternative usage: orbitofrontal area 13 of Öngür & Price (HCP-MMP 13l)",
+    "致密部 + 网状部": "Pars compacta + pars reticulata",
+    "胆碱能细胞群 Ch1–3 和 Ch4（Meynert 基底核）": "Cholinergic cell groups Ch1–3 and Ch4 (nucleus basalis of Meynert)",
+    "全部小叶分区，不含深部核团": "All lobular regions, without the deep nuclei",
+}
+
+RULES = [      # 自动生成的说明
+    (re.compile(r"^(.+) 分区$"), r"area \1"),
+    (re.compile(r"^HCP-MMP 中以 (\S+) 命名的分区$"), r"HCP-MMP areas named after \1"),
+    (re.compile(r"^HCP-MMP 中 (\S+) 的亚区合并$"), r"HCP-MMP subareas of \1 combined"),
+]
+ZH = re.compile(r"[一-鿿]")
+
+
+def to_en(s):
+    """中文说明 → 英文；本来就没有中文的返回 None；查不到的返回 False。"""
+    if not s or not (ZH.search(s) or "、" in s):
+        return None
+    if s in EN:
+        return EN[s]
+    for pat, rep in RULES:
+        if pat.match(s):
+            return pat.sub(rep, s)
+    if not ZH.search(s):
+        return s.replace("、", ", ")
+    return False

@@ -5,6 +5,9 @@
 
 在线使用：<https://yhjiao96.github.io/BrainDict/>（可以用 `?q=left%20DLPFC` 直接带上要查的文字）
 
+界面有中文和英文两种，右上方的「中文 / EN」切换（默认跟随浏览器语言，也可以用 `?lang=en`）。
+*English: the page has an English interface — use the 中文 / EN switch, or open <https://yhjiao96.github.io/BrainDict/?lang=en>.*
+
 ## Chrome 插件
 
 在任意网页上划选文字 → 右键“在 BrainDict 中查看”（或按 Alt+B）→ 侧边栏里打开查看器。
@@ -103,6 +106,7 @@ TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签�
 HCP-MMP 分区名（8Av、area 46、8A = 8Av + 8Ad）、皮层下亚区（NAc shell、pulvinar、THA-VPm）。
 很短的分区名（如 PF、H、A46）单独出现时也会列出，但带 “?” 和提示，说明不一定是要找的分区；
 纯数字（如 46）只在输入很短时才这样匹配，整段文字里的数字不会被当成分区。
+名称的常见写法变体会自动识别：dorsolateral / dorso-lateral / dorsal lateral，pre-frontal、orbito-frontal，以及 cortices、gyri、nuclei 等复数。
 
 ## 已知问题
 

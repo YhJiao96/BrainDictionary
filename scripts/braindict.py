@@ -597,6 +597,24 @@ def build(_args):
         nib.save(g, OUT / f"zeros_{h}.shape.gii")
 
     terms = build_terms(P)
+    # 英文版：中文的名称 / 说明按 scripts/en.py 查表，写进 *_en 字段
+    sys.path.insert(0, str(Path(__file__).parent))
+    from en import to_en
+    missing = []
+    def add_en(obj, keys):
+        for k in keys:
+            e = to_en(obj.get(k))
+            if e is False:
+                missing.append(obj[k])
+            elif e:
+                obj[k + "_en"] = e
+    for a in atlases:
+        add_en(a, ("name", "short", "note", "citation", "license"))
+    for t in terms:
+        for d in t["defs"]:
+            add_en(d, ("label", "note", "source"))
+    if missing:
+        print("  ! 这些说明还没有英文（scripts/en.py）：", *sorted(set(missing)), sep="\n    ")
     dic = dict(
         space=dict(volume="MNI152NLin6Asym", res_mm=1, shape=list(shape),
                    affine=np.asarray(affine).tolist(), surface="fsLR 32k (midthickness)", nvert_hemi=NVERT),
