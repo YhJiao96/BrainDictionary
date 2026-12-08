@@ -1,0 +1,17 @@
+name: 没识别出的脑区 / Missed region
+description: 文字里的脑区名、缩写或坐标没有被识别出来 / A region name, abbreviation or coordinate that was not recognised
+title: "[missing] "
+labels: ["missing-term"]
+body:
+  - type: textarea
+    id: text
+    attributes:
+      label: 想让它识别出的词或句子 / Word or sentence that should be recognised
+      description: 尽量照原文的写法 / As written in the paper, if possible
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: 它指的是哪里（可选） / What it refers to (optional)
+      description: 全称、坐标或文献出处 / Full name, coordinate or reference
