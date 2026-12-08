@@ -65,6 +65,8 @@
   canvas { width: 100%; height: 100%; display: block; outline: none; }
   .tools { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; z-index: 2; }
   .tools .seg button { padding: 3px 8px; }
+  #projinfo { bottom: 28px; color: #92400e; background: #fffbebdd; border-radius: 4px; padding: 2px 6px; text-align: right; white-space: pre-line; }
+  .seg[hidden] { display: none; }
   .hud { position: absolute; right: 12px; bottom: 8px; font-size: 12px; color: var(--muted); z-index: 2;
          background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 4px; }
   .view + .view .hud { background: rgba(0,0,0,.6); color: #e5e7eb; top: 8px; bottom: auto; left: 12px; right: auto; }
@@ -166,13 +168,16 @@
         <button data-v="auto" class="on">自动</button><button data-v="latL">左外侧</button><button data-v="medL">左内侧</button>
         <button data-v="latR">右外侧</button><button data-v="medR">右内侧</button><button data-v="top">顶</button><button data-v="front">前</button>
       </div>
+      <div class="seg" id="bothsw" title="把写明左 / 右的脑区按双侧显示（与左栏“半球：双侧”相同）"><button data-v="B">双侧</button></div>
       <div class="seg" id="xray"><button data-v="auto" class="on">皮层：自动</button><button data-v="solid">实心</button><button data-v="glass">半透明</button></div>
       <div class="seg" id="modelsw"><button data-v="std" class="on">表面：标准</button><button data-v="smooth">平滑</button></div>
       <div class="seg" id="scalpsw"><button data-v="off" class="on">头皮：关</button><button data-v="on">开</button></div>
+      <div class="seg" id="projsw" hidden title="把目标点投到头皮上最近的一点，并标出距离"><button data-v="off">头皮投影：关</button><button data-v="on" class="on">开</button></div>
       <div class="seg" id="slicesw"><button data-v="off">切片：关</button><button data-v="on" class="on">开</button></div>
       <div class="seg" id="tractsw"><button data-v="off" class="on">纤维束：关</button><button data-v="on">开</button></div>
     </div>
     <div id="busy" hidden></div>
+    <div class="hud" id="projinfo" hidden></div>
     <div class="hud" id="hud3d">fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放</div>
     <canvas id="gl3d"></canvas>
   </div>
@@ -222,6 +227,10 @@ if (EN) {
   set('#slicesw button', ['Slices: off', 'On'])
   set('#modelsw button', ['Surface: standard', 'Smooth'])
   set('#scalpsw button', ['Scalp: off', 'On'])
+  set('#projsw button', ['Scalp projection: off', 'On'])
+  set('#bothsw button', ['Both sides'])
+  $('#projsw').title = 'Project the target onto the nearest point of the scalp and show the distance'
+  $('#bothsw').title = 'Show a region written as left / right on both sides (same as “Hemisphere: Both” in the left panel)'
   set('#tractsw button', ['Tracts: off', 'On'])
   set('#loading', ['Loading templates and dictionary…'])
   set('#hud2d', ['MNI152NLin6Asym 1 mm · click a slice to see which parcels contain that point'])
@@ -554,7 +563,45 @@ function scalpMesh() {
 function setScalp(on) {
   if (on && !scalp) { scalp = scalpMesh(); nv3.addMesh(scalp) }
   if (scalp) scalp.visible = on
+  $('#projsw').hidden = !on
+  updateProj()
   nv3.updateGLVolume(); nv3.drawScene()
+}
+// 头皮投影：目标点（坐标、坐标球中心，或选区在每个半球的质心）到头皮上最近的一点，画一条连线和一个标记
+let projOn = true, projTargets = [], projMeshes = []
+const AMBER = [245, 158, 11, 255]
+function tubeMesh(a, b, r, rgba) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...d) || 1, w = d.map(x => x / len)
+  const t = Math.abs(w[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]
+  let u = [w[1] * t[2] - w[2] * t[1], w[2] * t[0] - w[0] * t[2], w[0] * t[1] - w[1] * t[0]]
+  const ul = Math.hypot(...u); u = u.map(x => x / ul)
+  const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]]
+  const n = 10, pts = [], tris = []
+  for (const e of [a, b]) for (let i = 0; i < n; i++) {
+    const c = Math.cos(2 * Math.PI * i / n) * r, s = Math.sin(2 * Math.PI * i / n) * r
+    pts.push(e[0] + c * u[0] + s * v[0], e[1] + c * u[1] + s * v[1], e[2] + c * u[2] + s * v[2])
+  }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tris.push(i, j, n + i, j, n + j, n + i) }
+  return new NVMesh(new Float32Array(pts), new Uint32Array(tris), 'proj', new Uint8Array(rgba), 1, true, nv3.gl)
+}
+function updateProj() {
+  for (const m of projMeshes) nv3.removeMesh(m)
+  projMeshes = []
+  const info = $('#projinfo'), lines = []
+  if (scalp?.visible && projOn) for (const t of projTargets) {
+    const P = scalp.pts, c = t.mm
+    let best = -1, bd = Infinity
+    for (let v = 0; v < P.length; v += 3) {
+      const d = (P[v] - c[0]) ** 2 + (P[v + 1] - c[1]) ** 2 + (P[v + 2] - c[2]) ** 2
+      if (d < bd) { bd = d; best = v }
+    }
+    const q = [P[best], P[best + 1], P[best + 2]]
+    projMeshes.push(tubeMesh(c, q, 0.6, AMBER), sphereMesh(q, 3, AMBER, 'projpt'))
+    lines.push(L(`头皮投影${t.label ? ' ' + t.label : ''} (${fmt(q.map(Math.round))}) · 距目标 ${Math.sqrt(bd).toFixed(0)} mm`,
+                 `Scalp projection${t.label ? ' ' + t.label : ''} (${fmt(q.map(Math.round))}) · ${Math.sqrt(bd).toFixed(0)} mm from target`))
+  }
+  for (const m of projMeshes) nv3.addMesh(m)
+  info.textContent = lines.join('\n'); info.hidden = !lines.length
 }
 
 // ───────────── 画 mask ─────────────
@@ -626,6 +673,7 @@ async function draw(sel) {
   surf.L.fill(0); surf.R.fill(0)
   clearExtras(); clearHilite(false)
   let focus = null, goto = null
+  projTargets = []
 
   if (sel?.kind === 'parcels') {
     const a = atlasById[sel.atlas], ids = new Set(sel.ids)
@@ -640,6 +688,10 @@ async function draw(sel) {
     focus = { x: cx, absx: ax, deep: ps.every(isSub), both }
     const big = l => l.reduce((m, p) => size(p) > size(m) ? p : m)
     goto = both ? big(ps.filter(p => p.hemi === 'L')).c : big(ps).c
+    for (const h of [...new Set(ps.map(p => p.hemi))]) {       // 每个半球一个目标点：该侧各分区质心按大小加权平均
+      const g = ps.filter(p => p.hemi === h), gw = g.reduce((s, p) => s + size(p), 0)
+      projTargets.push({ label: both ? (HEMI_NAME[h] ?? '') : '', mm: [0, 1, 2].map(d => g.reduce((s, p) => s + p.centroid[d] * size(p), 0) / gw) })
+    }
     if (a.surf_method) {
       const sl = await labelSurf(a.id)
       for (let v = 0; v < NV; v++) { if (ids.has(sl[v])) surf.L[v] = 1; if (ids.has(sl[NV + v])) surf.R[v] = 1 }
@@ -682,8 +734,10 @@ async function draw(sel) {
     for (const m of extras) nv3.addMesh(m)
     focus = { x: c[0], absx: Math.abs(c[0]), deep: near.dist > 8 }
     goto = c
+    projTargets = [{ label: '', mm: c }]
   }
 
+  updateProj()
   for (const m of Object.values(cortex)) m.updateMesh(nv3.gl)
   applyView(view, focus)
   lastFocus = focus
@@ -871,12 +925,25 @@ function seg(id, cb) {
   })
 }
 seg('#space', v => { space = v; run(false) })
-seg('#hemi', v => { hemiMode = v; renderDetail() })
+const syncBoth = () => $('#bothsw button').classList.toggle('on', hemiMode === 'B')
+seg('#hemi', v => { hemiMode = v; syncBoth(); renderDetail() })
+$('#bothsw').addEventListener('click', () => {            // 3D 工具栏上的“双侧”：等同左栏的半球选项，再点一次回到“按文中”
+  hemiMode = hemiMode === 'B' ? 'auto' : 'B'
+  for (const b of $('#hemi').children) b.classList.toggle('on', b.dataset.v === hemiMode)
+  syncBoth(); renderDetail()
+})
+{
+  const tip = { auto: L('按目标位置自动选视角；双侧目标用顶视图', 'Picks the view from the target; bilateral targets use the top view'),
+    top: L('顶视图：同时显示两个半球', 'Top view: both hemispheres at once'), front: L('前视图：同时显示两个半球', 'Front view: both hemispheres at once'),
+    medL: L('左半球内侧面（隐藏右半球）', 'Medial surface of the left hemisphere (right hidden)'), medR: L('右半球内侧面（隐藏左半球）', 'Medial surface of the right hemisphere (left hidden)') }
+  for (const b of $('#views').children) if (tip[b.dataset.v]) b.title = tip[b.dataset.v]
+}
 seg('#views', v => { view = v; applyView(v, lastFocus); nv3.drawScene() })
 seg('#xray', v => { glass = v; applyView(view, lastFocus); nv3.drawScene() })
 seg('#slicesw', v => { showSlices(v === 'on'); try { localStorage.setItem('bd.slices', v) } catch {} })
 seg('#modelsw', v => setModel(v === 'smooth'))
 seg('#scalpsw', v => { busy(L('正在生成头皮…', 'Building the scalp…')); setTimeout(() => { setScalp(v === 'on'); busy() }, 30) })
+seg('#projsw', v => { projOn = v === 'on'; updateProj(); nv3.drawScene() })
 seg('#tractsw', v => { tractOn = v === 'on'; applyView(view, lastFocus); updateTracts() })
 
 // ── 导航：点链接进入分区 / 网络 / 图谱，可逐级返回 ──
