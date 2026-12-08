@@ -97,6 +97,23 @@
   .prob { display: inline-block; font-size: 11px; background: #ecfdf5; color: #047857; border-radius: 3px; padding: 0 4px; }
   .rowb .sub { color: var(--muted); font-size: 11px; line-height: 1.35; }
   .rowb { margin-top: 2px; }
+  /* 紧凑模式：窄窗口或 Chrome 侧边栏里，单栏从上到下排（输入 → 3D → 纤维束 → 信息） */
+  #slicesw { display: none; }
+  body.compact { display: flex; flex-direction: column; height: auto; min-height: 100%; }
+  body.compact aside { display: contents; }
+  body.compact header { order: 1; background: var(--panel); padding: 8px 10px 6px; }
+  body.compact header h1 { display: none; }
+  body.compact textarea { height: 52px; }
+  body.compact main { order: 2; height: auto; grid-template-rows: 300px 190px; }
+  body.compact.noslices main { grid-template-rows: 300px; }
+  body.compact.noslices main .view + .view { display: none; }
+  body.compact #tracts { order: 3; width: auto; height: auto; max-height: 280px; border-left: 0; border-bottom: 1px solid var(--line); }
+  body.compact #scroll { order: 4; overflow: visible; flex: none; background: var(--panel); padding: 4px 10px 16px; }
+  body.compact footer { order: 5; background: var(--panel); }
+  body.compact #slicesw { display: inline-flex; }
+  body.compact .tools { top: 6px; left: 6px; right: 6px; gap: 4px; }
+  body.compact .tools .seg button { padding: 2px 5px; font-size: 11px; }
+  body.compact #busy { top: 60px; }
   #loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255,255,255,.9);
              z-index: 5; color: var(--muted); }
 </style>
@@ -138,6 +155,7 @@
         <button data-v="latR">右外侧</button><button data-v="medR">右内侧</button><button data-v="top">顶</button><button data-v="front">前</button>
       </div>
       <div class="seg" id="xray"><button data-v="auto" class="on">皮层：自动</button><button data-v="solid">实心</button><button data-v="glass">半透明</button></div>
+      <div class="seg" id="slicesw"><button data-v="off" class="on">切片：关</button><button data-v="on">开</button></div>
       <div class="seg" id="tractsw"><button data-v="off" class="on">纤维束：关</button><button data-v="on">开</button></div>
     </div>
     <div id="busy" hidden></div>
@@ -165,6 +183,9 @@ const el = (tag, attrs = {}, ...kids) => {
   for (const k of kids.flat()) if (k != null && k !== false) e.append(k)
   return e
 }
+// 窄窗口或带 ?compact 参数（Chrome 插件的侧边栏）时用紧凑布局
+const compact = new URLSearchParams(location.search).has('compact') || innerWidth < 760
+document.body.classList.toggle('compact', compact)
 const fmt = v => v.map(x => Math.round(x * 10) / 10).join(', ')
 const HEMI_NAME = { L: '左', R: '右' }
 const TYPE_NAME = { exact: '精确', approx: '近似', sphere: '坐标球', coord: '坐标' }
@@ -371,6 +392,7 @@ const maskVol = nv2.volumes[1], hiVol = nv2.volumes[2]
 for (const v of [maskVol, hiVol]) Object.assign(v, { cal_min: 0.5, cal_max: 1 })
 nv2.onLocationChange = msg => { if (msg?.mm) describePoint([...msg.mm].slice(0, 3)).then(t => { $('#hud2d').textContent = t }) }
 $('#loading').remove()
+if (compact) document.body.classList.add('noslices')        // 紧凑模式默认收起切片（先显示着初始化，画布才有尺寸）
 
 // ───────────── 画 mask ─────────────
 let extras = []            // 3D 里临时加的网格（皮层下结构、坐标点、坐标球）
@@ -683,6 +705,10 @@ seg('#space', v => { space = v; run(false) })
 seg('#hemi', v => { hemiMode = v; renderDetail() })
 seg('#views', v => { view = v; applyView(v, lastFocus); nv3.drawScene() })
 seg('#xray', v => { glass = v; applyView(view, lastFocus); nv3.drawScene() })
+seg('#slicesw', v => {
+  document.body.classList.toggle('noslices', v === 'off')
+  nv2.resizeListener(); nv2.drawScene()
+})
 seg('#tractsw', v => { tractOn = v === 'on'; applyView(view, lastFocus); updateTracts() })
 
 // ── 导航：点链接进入分区 / 网络 / 图谱，可逐级返回 ──
@@ -1226,6 +1252,14 @@ $('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeou
 const init = new URLSearchParams(location.search).get('q')
 if (init) $('#q').value = init
 run()
+// 嵌在 Chrome 插件侧边栏里时：插件把网页上选中的文字发过来，不用重新加载页面
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || e.data?.type !== 'braindict:q' || typeof e.data.text !== 'string') return
+  $('#q').value = e.data.text.slice(0, 20000)
+  run()
+  window.scrollTo(0, 0)
+})
+if (window.parent !== window) window.parent.postMessage({ type: 'braindict:ready' }, '*')
 window.braindict = { dict, nv3, nv2, parse, draw, tal2mni, lookup, go, nav: () => nav }
 </script>
 </body>

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "BrainDict — 脑区 / 坐标定位",
+  "description": "划选文献里的脑区名或坐标，在侧边栏的 3D 大脑上查看位置、所属分区、网络和纤维束。",
+  "version": "0.1.0",
+  "minimum_chrome_version": "116",
+  "permissions": ["contextMenus", "sidePanel", "storage", "activeTab", "scripting"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "action": { "default_title": "打开 BrainDict 侧边栏" },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "commands": {
+    "lookup-selection": {
+      "suggested_key": { "default": "Alt+B" },
+      "description": "在 BrainDict 中查看选中的文字"
+    }
+  }
+}
