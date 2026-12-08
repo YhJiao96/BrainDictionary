@@ -119,6 +119,8 @@
             padding: 12px 12px 24px; font-size: 12px; }
   #tracts .sect { margin: 8px 0 2px; }
   #tracts .hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
+  #tracts .method { margin: 6px 0 2px; font-size: 11px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 5px; padding: 4px 7px; line-height: 1.45; }
+  #tracts .method summary { cursor: pointer; }
   #tracts span.hint { margin: 0; }
   .rowb { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 2px 4px; border-radius: 4px;
           font: inherit; font-size: 12px; cursor: pointer; color: var(--ink); user-select: none; }
@@ -1661,6 +1663,9 @@ function renderTracts() {
   panel.replaceChildren(...[
     el('b', {}, L('纤维束', 'Tracts')), el('span', { class: 'hint' }, L(` ${list.length} 条示意流线${through ? '（经过此处）' : ''}`, ` ${list.length} sample streamlines${through ? ' (passing through)' : ''}`)),
     !list.length && !bundles.length ? el('div', { class: 'hint' }, L('图谱里没有流线到达这里。这份群体图谱只含主要的深部纤维束，短的皮层间联络纤维不在内。', 'No streamline of the atlas reaches this location. The population atlas contains only the major deep bundles, not short cortico-cortical association fibres.')) : null,
+    list.length ? el('details', { class: 'method' }, el('summary', {}, L('判定方法：终点取流线末端 4 mm 内最近的分区（本站自定规则，仅作示意）', 'Method: an end point is the nearest parcel within 4 mm of the streamline end (this site’s own rule, indicative only)')),
+      L('流线和束名来自 HCP-1065 群体纤维束图谱（Yeh 2022），每束只抽样了少量流线。以下两步是本站自定的简化规则，没有经过验证：① 流线的一端落在选区内（皮层选区向外扩 4 mm）就算与选区相连，皮层下选区把经过的流线也算上；② 另一端落在哪个区，取该端点 4 mm 内最近的分区。皮层终点再用 Yeh 2022 的束—分区概率表核对（绿色百分数，低于 10% 的不显示）；皮层下终点和表里没有的束没有数据核对，只是按位置推断。贴近中线（不到 4 mm）的端点按束所在的一侧算。条数只是示意流线的数目，不代表连接强度。',
+        'Streamlines and bundle names come from the HCP-1065 population tract atlas (Yeh 2022); each bundle is only sparsely sampled. The next two steps are simplified rules of this site and have not been validated: (1) a streamline counts as connected to the selection if one end falls inside it (cortical selections are dilated by 4 mm; for subcortical selections streamlines passing through also count); (2) the other end is assigned to the nearest parcel within 4 mm. Cortical end points are then checked against the tract-to-region probability table of Yeh 2022 (green percentages; below 10% hidden); subcortical end points and bundles missing from the table have no data to check against and are inferred from position only. End points within 4 mm of the midline are counted on the bundle’s own side. Counts are numbers of sample streamlines, not connection strength.')) : null,
     bundles.length ? el('div', { class: 'sect' }, L('所属纤维束', 'Bundles'), el('small', {}, L(' 橙色 = 图中的示意流线条数；绿色 = 人群概率。单击只看这一束', ' orange = sample streamlines drawn; green = population probability. Click to show one bundle only'))) : null,
     bundles.map(b => el('button', { class: 'rowb' + (b.b === bundleOnly ? ' on' : ''), onclick: async e => {
       bundleOnly = bundleOnly === b.b ? null : b.b
