@@ -110,7 +110,8 @@
   .rowb .sub { color: var(--muted); font-size: 11px; line-height: 1.35; }
   .rowb { margin-top: 2px; }
   /* 紧凑模式：窄窗口或 Chrome 侧边栏里，单栏从上到下排（输入 → 3D → 纤维束 → 信息） */
-  #slicesw { display: none; }
+  body.noslices main { grid-template-rows: 1fr; }
+  body.noslices main .view + .view { display: none; }
   body.compact { display: flex; flex-direction: column; height: auto; min-height: 100%; }
   body.compact aside { display: contents; }
   body.compact header { order: 1; background: var(--panel); padding: 8px 10px 6px; }
@@ -118,11 +119,9 @@
   body.compact textarea { height: 52px; }
   body.compact main { order: 2; height: auto; grid-template-rows: 300px 190px; }
   body.compact.noslices main { grid-template-rows: 300px; }
-  body.compact.noslices main .view + .view { display: none; }
   body.compact #tracts { order: 3; width: auto; height: auto; max-height: 280px; border-left: 0; border-bottom: 1px solid var(--line); }
   body.compact #scroll { order: 4; overflow: visible; flex: none; background: var(--panel); padding: 4px 10px 16px; }
   body.compact footer { order: 5; background: var(--panel); }
-  body.compact #slicesw { display: inline-flex; }
   body.compact .tools { top: 6px; left: 6px; right: 6px; gap: 4px; }
   body.compact .tools .seg button { padding: 2px 5px; font-size: 11px; }
   body.compact #busy { top: 60px; }
@@ -168,7 +167,9 @@
         <button data-v="latR">右外侧</button><button data-v="medR">右内侧</button><button data-v="top">顶</button><button data-v="front">前</button>
       </div>
       <div class="seg" id="xray"><button data-v="auto" class="on">皮层：自动</button><button data-v="solid">实心</button><button data-v="glass">半透明</button></div>
-      <div class="seg" id="slicesw"><button data-v="off" class="on">切片：关</button><button data-v="on">开</button></div>
+      <div class="seg" id="modelsw"><button data-v="std" class="on">表面：标准</button><button data-v="smooth">平滑</button></div>
+      <div class="seg" id="scalpsw"><button data-v="off" class="on">头皮：关</button><button data-v="on">开</button></div>
+      <div class="seg" id="slicesw"><button data-v="off">切片：关</button><button data-v="on" class="on">开</button></div>
       <div class="seg" id="tractsw"><button data-v="off" class="on">纤维束：关</button><button data-v="on">开</button></div>
     </div>
     <div id="busy" hidden></div>
@@ -219,6 +220,8 @@ if (EN) {
   set('#views button', ['Auto', 'L lateral', 'L medial', 'R lateral', 'R medial', 'Top', 'Front'])
   set('#xray button', ['Cortex: auto', 'Solid', 'Glass'])
   set('#slicesw button', ['Slices: off', 'On'])
+  set('#modelsw button', ['Surface: standard', 'Smooth'])
+  set('#scalpsw button', ['Scalp: off', 'On'])
   set('#tractsw button', ['Tracts: off', 'On'])
   set('#loading', ['Loading templates and dictionary…'])
   set('#hud2d', ['MNI152NLin6Asym 1 mm · click a slice to see which parcels contain that point'])
@@ -335,7 +338,7 @@ async function readDlabel(url) {
 function projectToSurface(lab, a) {
   const out = new Uint16Array(2 * NV), R = 3
   ;['L', 'R'].forEach((h, hi) => {
-    const p = cortex[h].pts
+    const p = cortex[h].anat
     for (let v = 0; v < NV; v++) {
       const [ci, cj, ck] = vox([p[3 * v], p[3 * v + 1], p[3 * v + 2]])
       let best = 0, bd = R * R + 1
@@ -374,6 +377,24 @@ const labelSurf = id => surfCache[id] ??= atlasById[id].surf_url
     }).finally(() => busy()))
   : labelVol(id).then(l => projectToSurface(l, atlasById[id]))
 
+// 网格平滑。Taubin（mu < 0）：去掉体素台阶，又不让结构缩小；mu = null 时是普通的拉普拉斯平滑（会缩小）
+function taubin(pts, tris, iters, mu = -0.53) {
+  const nv = pts.length / 3, nb = Array.from({ length: nv }, () => new Set())
+  for (let t = 0; t < tris.length; t += 3) for (let e = 0; e < 3; e++) {
+    const a = tris[t + e], b = tris[t + (e + 1) % 3]; nb[a].add(b); nb[b].add(a)
+  }
+  const adj = nb.map(s => [...s])
+  let P = Float32Array.from(pts), Q = new Float32Array(P.length)
+  for (let it = 0; it < iters; it++) {
+    const f = mu != null && it % 2 ? mu : 0.5
+    for (let v = 0; v < nv; v++) for (let d = 0; d < 3; d++) {
+      let m = 0; for (const u of adj[v]) m += P[3 * u + d]
+      Q[3 * v + d] = P[3 * v + d] + f * (m / (adj[v].length || 1) - P[3 * v + d])
+    }
+    ;[P, Q] = [Q, P]
+  }
+  return P
+}
 // 把某个分区的体素边界做成平滑网格（皮层下结构在 3D 里显示用）
 function parcelMesh(lab, id, rgba) {
   let lo = [NX, NY, NZ], hi = [0, 0, 0]
@@ -399,21 +420,7 @@ function parcelMesh(lab, id, rgba) {
     if (!at(i, j, k + 1)) quad(c(0, 0, 1), c(1, 0, 1), c(1, 1, 1), c(0, 1, 1))
     if (!at(i, j, k - 1)) quad(c(0, 0, 0), c(0, 1, 0), c(1, 1, 0), c(1, 0, 0))
   }
-  // Taubin 平滑：去掉体素台阶，又不让结构缩小
-  const nv = pts.length / 3, nb = Array.from({ length: nv }, () => new Set())
-  for (let t = 0; t < tris.length; t += 3) for (let e = 0; e < 3; e++) {
-    const a = tris[t + e], b = tris[t + (e + 1) % 3]; nb[a].add(b); nb[b].add(a)
-  }
-  const adj = nb.map(s => [...s])
-  let P = Float32Array.from(pts), Q = new Float32Array(P.length)
-  for (let it = 0; it < 20; it++) {
-    const f = it % 2 ? -0.53 : 0.5
-    for (let v = 0; v < nv; v++) for (let d = 0; d < 3; d++) {
-      let m = 0; for (const u of adj[v]) m += P[3 * u + d]
-      Q[3 * v + d] = P[3 * v + d] + f * (m / adj[v].length - P[3 * v + d])
-    }
-    ;[P, Q] = [Q, P]
-  }
+  const P = taubin(pts, tris, 20)
   return new NVMesh(P, new Uint32Array(tris), 'parcel' + id, new Uint8Array(rgba), 1, true, nv3.gl)
 }
 const vox = mm => mm.map((v, i) => Math.round(v - ORG[i]))
@@ -430,6 +437,7 @@ await nv3.loadMeshes(['L', 'R'].map(h => ({
            { url: `data/zeros_${h}.shape.gii`, colormap: 'blue', cal_min: 0.5, cal_max: 1, opacity: 1 }],
 })))
 const cortex = { L: nv3.meshes[0], R: nv3.meshes[1] }
+for (const m of Object.values(cortex)) m.anat = Float32Array.from(m.pts)      // 解剖位置：计算一律用它，显示的表面可以换成平滑版
 for (const m of Object.values(cortex)) {
   for (const l of m.layers) {            // 第 0 层：当前选区（红）；第 1 层：连接区轮廓（蓝）
     Object.assign(l, { cal_min: 0.5, cal_max: 1, global_min: 0, global_max: 1, colorbarVisible: false })
@@ -455,7 +463,99 @@ const maskVol = nv2.volumes[1], hiVol = nv2.volumes[2]
 for (const v of [maskVol, hiVol]) Object.assign(v, { cal_min: 0.5, cal_max: 1 })
 nv2.onLocationChange = msg => { if (msg?.mm) describePoint([...msg.mm].slice(0, 3)).then(t => { $('#hud2d').textContent = t }) }
 $('#loading').remove()
-if (compact) document.body.classList.add('noslices')        // 紧凑模式默认收起切片（先显示着初始化，画布才有尺寸）
+let slicesOn = !compact
+try { slicesOn = { on: true, off: false }[localStorage.getItem('bd.slices')] ?? slicesOn } catch {}
+const showSlices = on => {
+  document.body.classList.toggle('noslices', !on)
+  for (const b of $('#slicesw').children) b.classList.toggle('on', (b.dataset.v === 'on') === on)
+  nv3.resizeListener(); nv3.drawScene()
+  if (on) { nv2.resizeListener(); nv2.drawScene() }
+}
+showSlices(slicesOn)        // 紧凑模式默认收起切片（先显示着初始化，画布才有尺寸）
+
+// ───────────── 脑模型：平滑表面、头皮 ─────────────
+// 平滑表面：把中厚表面做拉普拉斯平滑填平脑沟，再按原来的外轮廓放大回去，位置仍在 MNI 空间（只是近似）
+let smoothPts = null
+function smoothCortex(h) {
+  const A = cortex[h].anat, P = taubin(A, cortex[h].tris, 60, null), n = NV
+  const cen = [0, 1, 2].map(d => { let m = 0; for (let v = 0; v < n; v++) m += A[3 * v + d]; return m / n })
+  const pct = X => {                      // 到中心距离的第 90 百分位，代表外轮廓
+    const r = new Float32Array(n)
+    for (let v = 0; v < n; v++) r[v] = Math.hypot(X[3 * v] - cen[0], X[3 * v + 1] - cen[1], X[3 * v + 2] - cen[2])
+    return r.sort()[Math.floor(0.9 * n)]
+  }
+  const k = pct(A) / pct(P)
+  for (let v = 0; v < n; v++) for (let d = 0; d < 3; d++) P[3 * v + d] = cen[d] + k * (P[3 * v + d] - cen[d])
+  return P
+}
+function setModel(smooth) {
+  if (smooth) smoothPts ??= { L: smoothCortex('L'), R: smoothCortex('R') }
+  for (const h of ['L', 'R']) { cortex[h].pts = smooth ? smoothPts[h] : cortex[h].anat; cortex[h].updateMesh(nv3.gl) }
+  if (current) { clearHilite(false); selPatch.forEach(m => nv3.removeMesh(m)); selPatch = [] }
+  HUD3D = smooth ? L('fs_LR 32k 平滑表面（位置为近似）· 拖动旋转，滚轮缩放', 'fs_LR 32k smoothed surface (positions approximate) · drag to rotate, scroll to zoom')
+                 : L('fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放', 'fs_LR 32k midthickness · drag to rotate, scroll to zoom')
+  updateTracts(); nv3.drawScene()
+}
+// 头皮：MNI 模板（带头）按亮度分出头部，取 2 mm 网格的外表面并平滑。只是模板头的外形，仅作示意
+let scalp = null
+function scalpMesh() {
+  const img = nv2.volumes[0].img, S = 2, THR = 1500
+  const gx = Math.floor(NX / S), gy = Math.floor(NY / S), gz = Math.floor(NZ / S), N = gx * gy * gz
+  const st = new Uint8Array(N)            // 0 = 暗（未定），1 = 头部组织，2 = 头外的空气
+  for (let k = 0, n = 0; k < gz; k++) for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++, n++) {
+    let m = 0                               // 2 mm 小块里 8 个体素的平均亮度
+    for (let c = 0; c < 8; c++) m += img[i * S + (c & 1) + (j * S + (c >> 1 & 1)) * NX + (k * S + (c >> 2)) * NX * NY]
+    if (m > 8 * THR) st[n] = 1
+  }
+  // 把值为 from 的体素向 6 邻域扩一圈，扩到的体素（原值 over）改成 to
+  const grow = (from, over, to) => {
+    const hit = []
+    for (let k = 0, n = 0; k < gz; k++) for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++, n++) {
+      if (st[n] !== over) continue
+      if ((i > 0 && st[n - 1] === from) || (i < gx - 1 && st[n + 1] === from) || (j > 0 && st[n - gx] === from) || (j < gy - 1 && st[n + gx] === from) ||
+          (k > 0 && st[n - gx * gy] === from) || (k < gz - 1 && st[n + gx * gy] === from)) hit.push(n)
+    }
+    for (const n of hit) st[n] = to
+  }
+  for (let r = 0; r < 3; r++) grow(1, 0, 1)        // 先把头皮加厚 6 mm 堵住缝隙（颅骨在 T1 上是暗的），灌完空气后再削回去
+  const stack = []
+  const seed = n => { if (st[n] === 0) { st[n] = 2; stack.push(n) } }
+  for (let k = 0; k < gz; k++) for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++)
+    if (i === 0 || j === 0 || i === gx - 1 || j === gy - 1 || k === gz - 1) seed(i + j * gx + k * gx * gy)
+  while (stack.length) {                  // 从边界向内灌：连到外面的暗体素是空气，剩下的暗体素（脑脊液、鼻窦）算头内
+    const n = stack.pop(), i = n % gx, j = Math.floor(n / gx) % gy, k = Math.floor(n / (gx * gy))
+    if (i > 0) seed(n - 1); if (i < gx - 1) seed(n + 1)
+    if (j > 0) seed(n - gx); if (j < gy - 1) seed(n + gx)
+    if (k > 0) seed(n - gx * gy); if (k < gz - 1) seed(n + gx * gy)
+  }
+  for (let n = 0; n < N; n++) if (st[n] === 0) st[n] = 1
+  for (let r = 0; r < 3; r++) grow(2, 1, 2)
+  const at = (i, j, k) => i >= 0 && j >= 0 && k >= 0 && i < gx && j < gy && k < gz && st[i + j * gx + k * gx * gy] !== 2
+  const vid = new Map(), pts = [], tris = []
+  const vert = (i, j, k) => {
+    const key = i + (gx + 1) * (j + (gy + 1) * k)
+    let v = vid.get(key)
+    if (v === undefined) { v = pts.length / 3; vid.set(key, v); pts.push(i * S - S / 2 + ORG[0], j * S - S / 2 + ORG[1], k * S - S / 2 + ORG[2]) }
+    return v
+  }
+  const quad = (a, b, c, d) => tris.push(a, b, c, a, c, d)
+  for (let k = 0; k < gz; k++) for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) {
+    if (!at(i, j, k)) continue
+    const c = (a, b, cc) => vert(i + a, j + b, k + cc)
+    if (!at(i + 1, j, k)) quad(c(1, 0, 0), c(1, 1, 0), c(1, 1, 1), c(1, 0, 1))
+    if (!at(i - 1, j, k)) quad(c(0, 0, 0), c(0, 0, 1), c(0, 1, 1), c(0, 1, 0))
+    if (!at(i, j + 1, k)) quad(c(0, 1, 0), c(0, 1, 1), c(1, 1, 1), c(1, 1, 0))
+    if (!at(i, j - 1, k)) quad(c(0, 0, 0), c(1, 0, 0), c(1, 0, 1), c(0, 0, 1))
+    if (!at(i, j, k + 1)) quad(c(0, 0, 1), c(1, 0, 1), c(1, 1, 1), c(0, 1, 1))
+    if (k > 0 && !at(i, j, k - 1)) quad(c(0, 0, 0), c(0, 1, 0), c(1, 1, 0), c(1, 0, 0))      // 底面（脖子截面）不封口
+  }
+  return new NVMesh(taubin(pts, tris, 40), new Uint32Array(tris), 'scalp', new Uint8Array([226, 184, 156, 255]), 0.25, true, nv3.gl)
+}
+function setScalp(on) {
+  if (on && !scalp) { scalp = scalpMesh(); nv3.addMesh(scalp) }
+  if (scalp) scalp.visible = on
+  nv3.updateGLVolume(); nv3.drawScene()
+}
 
 // ───────────── 画 mask ─────────────
 let extras = []            // 3D 里临时加的网格（皮层下结构、坐标点、坐标球）
@@ -545,7 +645,7 @@ async function draw(sel) {
       for (let v = 0; v < NV; v++) { if (ids.has(sl[v])) surf.L[v] = 1; if (ids.has(sl[NV + v])) surf.R[v] = 1 }
       // 只有表面版本的图谱：把选中顶点周围的体素涂上，在切片里显示成一条近似的皮层带
       if (!lab) for (const h of ['L', 'R']) {
-        const p = cortex[h].pts
+        const p = cortex[h].anat
         for (let v = 0; v < NV; v++) if (surf[h][v]) {
           const [ci, cj, ck] = vox([p[3 * v], p[3 * v + 1], p[3 * v + 2]])
           for (let k = ck - 1; k <= ck + 1; k++) for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
@@ -570,7 +670,7 @@ async function draw(sel) {
     const near = nearestVertex(c)
     if (sel.kind === 'sphere') {
       for (const h of ['L', 'R']) {
-        const p = cortex[h].pts
+        const p = cortex[h].anat
         for (let v = 0; v < NV; v++) {
           if ((p[3 * v] - c[0]) ** 2 + (p[3 * v + 1] - c[1]) ** 2 + (p[3 * v + 2] - c[2]) ** 2 <= r * r) surf[h][v] = 1
         }
@@ -597,7 +697,7 @@ let current = null, lastFocus = null
 function nearestVertex(c) {
   let best = { dist: Infinity }
   for (const h of ['L', 'R']) {
-    const p = cortex[h].pts
+    const p = cortex[h].anat
     for (let v = 0; v < NV; v++) {
       const d = (p[3 * v] - c[0]) ** 2 + (p[3 * v + 1] - c[1]) ** 2 + (p[3 * v + 2] - c[2]) ** 2
       if (d < best.dist) best = { dist: d, hemi: h, v }
@@ -730,7 +830,7 @@ function fuzzy(q) {
 let space = 'mni', hemiMode = 'auto', items = [], active = -1, nav = []
 const hemiOf = h => hemiMode === 'auto' ? (h ?? 'B') : hemiMode
 const idsFor = (d, hemi) => d.ids.filter(i => { const p = atlasById[d.atlas].byId[i]; return hemi === 'B' || !p.hemi || p.hemi === hemi })
-const HUD3D = L('fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放', 'fs_LR 32k midthickness · drag to rotate, scroll to zoom')
+let HUD3D = L('fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放', 'fs_LR 32k midthickness · drag to rotate, scroll to zoom')
 $('#hud3d').textContent = HUD3D
 
 // 反向索引：某个分区被哪些术语包含（它的“母集”）
@@ -774,10 +874,9 @@ seg('#space', v => { space = v; run(false) })
 seg('#hemi', v => { hemiMode = v; renderDetail() })
 seg('#views', v => { view = v; applyView(v, lastFocus); nv3.drawScene() })
 seg('#xray', v => { glass = v; applyView(view, lastFocus); nv3.drawScene() })
-seg('#slicesw', v => {
-  document.body.classList.toggle('noslices', v === 'off')
-  nv2.resizeListener(); nv2.drawScene()
-})
+seg('#slicesw', v => { showSlices(v === 'on'); try { localStorage.setItem('bd.slices', v) } catch {} })
+seg('#modelsw', v => setModel(v === 'smooth'))
+seg('#scalpsw', v => { busy(L('正在生成头皮…', 'Building the scalp…')); setTimeout(() => { setScalp(v === 'on'); busy() }, 30) })
 seg('#tractsw', v => { tractOn = v === 'on'; applyView(view, lastFocus); updateTracts() })
 
 // ── 导航：点链接进入分区 / 网络 / 图谱，可逐级返回 ──
