@@ -15,7 +15,7 @@
 - **头皮视图**：把靶点投到头皮上，做 TMS 时方便参考。
 - **不用安装，内容不上传**：全部在浏览器里运行；另有 Chrome 插件（划选文字 → 右键 → 侧边栏查看）。
 
-它是阅读辅助，不是分析工具：范围是近似的，纤维束的终点只是粗略示意（见下面的“已知问题”）。查询框下面有“没识别出想找的脑区？反馈”按钮：填上想识别的词或句子，会打开一个预填好的 GitHub issue，确认后提交；也欢迎直接在 Issues 里反馈和补充缺的脑区。
+它是阅读辅助，不是分析工具：范围是近似的，纤维束的终点只是粗略示意（见下面的“已知问题”）。查询框下面有“没识别出想找的脑区？反馈”按钮：填上想识别的词或句子，点“提交”就会发给开发者，不需要账号；也欢迎直接在 Issues 里反馈和补充缺的脑区。
 
 核心是一份**术语词典**：解剖学名称 / 缩写 → 图谱分区组合或坐标球。
 
@@ -61,7 +61,7 @@ python3 scripts/braindict.py export "DLPFC" --hemi L   # 每个定义导出一�
 
 仓库里只带两份第三方数据：HCP-MMP 的表面标签文件（按 HCP 开放数据条款再分发，见 [docs/data/atlas/README.md](docs/data/atlas/README.md)）和下面说的纤维束简化版。其余图谱和模板都不入库。网页打开时由浏览器直接从官方源读取：模板、Harvard-Oxford、丘脑核团来自
 TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签投影到表面、皮层下结构的 3D 网格都在浏览器里现算。
-文字解析也在本地完成，粘贴的内容不会上传（只有点了“反馈”并在 GitHub 上确认提交时，才会发出你填在反馈栏里的那一句）。`docs/vendor/niivue.js` 是 NiiVue 0.69.0（BSD-2-Clause）。
+文字解析也在本地完成，粘贴的内容不会上传（例外：在“反馈”里点了“提交”时，反馈栏里的两栏内容会经 [Web3Forms](https://web3forms.com) 转成邮件发给开发者）。`docs/vendor/niivue.js` 是 NiiVue 0.69.0（BSD-2-Clause）。
 这些数据源不可用时网页会无法加载。
 
 `docs/data/tracts.bin` 是 [HCP-1065 群体纤维束图谱](https://brain.labsolver.org/hcp_trk_atlas.html)
@@ -108,8 +108,8 @@ TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签�
   - `approx` 近似范围，附说明
   - `sphere` 文献坐标球，附出处
 
-**整理反馈**：网页上提交的“没识别出”反馈是带 `missing-term` 标签的 issue（模板在 [.github/ISSUE_TEMPLATE/missing-term.yml](.github/ISSUE_TEMPLATE/missing-term.yml)）。
-定期用 `gh issue list --label missing-term` 列出来，把该加的词写进 `terms.toml`，重新 `build`，然后关掉对应的 issue。
+**整理反馈**：网页上提交的“没识别出”反馈经 Web3Forms 发到开发者邮箱，标题以 `[BrainDict missing]` 开头；发送失败时读者可以改提带 `missing-term` 标签的 issue（模板在 [.github/ISSUE_TEMPLATE/missing-term.yml](.github/ISSUE_TEMPLATE/missing-term.yml)）。
+定期在邮箱里按标题筛出来，并用 `gh issue list --label missing-term` 列出 issue，把该加的词写进 `terms.toml`，重新 `build`，然后关掉对应的 issue。
 
 图谱自带的名称会自动成为术语。加新术语只需要在 `terms.toml` 里加一段，然后重新 `build`；
 正则匹配不到分区时 build 会报错。

@@ -15,7 +15,7 @@ Reading a paper and not sure where "left DLPFC", "area 8Av" or (−38, 44, 26) a
 - **Scalp view**: projects a target onto the scalp, handy for TMS.
 - **Nothing to install, nothing uploaded**: it runs in the browser; there is also a Chrome extension (select text → right-click → view in a side panel).
 
-It is a reading aid, not an analysis tool: extents are approximate and tract end points are a rough indication (see "Known issues" below). Below the query box there is a "Missed a region? Send feedback" button: enter the word or sentence that should be recognised and it opens a pre-filled GitHub issue for you to submit. Feedback and missing regions are also welcome directly in the Issues.
+It is a reading aid, not an analysis tool: extents are approximate and tract end points are a rough indication (see "Known issues" below). Below the query box there is a "Missed a region? Send feedback" button: enter the word or sentence that should be recognised and press "Send"; it goes to the developer and no account is needed. Feedback and missing regions are also welcome directly in the Issues.
 
 At its core is a **dictionary of terms**: anatomical names and abbreviations → sets of atlas parcels or coordinate spheres.
 
@@ -60,7 +60,7 @@ python3 scripts/braindict.py export "DLPFC" --hemi L   # export one NIfTI mask p
 ## Data and licences
 
 The repository contains only two pieces of third-party data: the HCP-MMP surface label file (redistributed under the HCP Open Access terms, see [docs/data/atlas/README.md](docs/data/atlas/README.md)) and the decimated tracts described below. No other atlas or template is committed. When the page opens, the browser reads them directly from their official sources: the templates, Harvard-Oxford and the thalamic nuclei come from TemplateFlow, the other atlases from their own public repositories (see the table below). Projecting labels onto the surface and building 3D meshes of subcortical structures are done in the browser.
-Text parsing also happens locally; pasted text is not uploaded (only the line you enter in the feedback box is sent, and only when you confirm the issue on GitHub). `docs/vendor/niivue.js` is NiiVue 0.69.0 (BSD-2-Clause).
+Text parsing also happens locally; pasted text is not uploaded (the exception: when you press "Send" in the feedback box, its two fields are e-mailed to the developer via [Web3Forms](https://web3forms.com)). `docs/vendor/niivue.js` is NiiVue 0.69.0 (BSD-2-Clause).
 The page cannot load if these sources are unavailable.
 
 `docs/data/tracts.bin` is a decimated version of the [HCP-1065 population-averaged tract atlas](https://brain.labsolver.org/hcp_trk_atlas.html)
@@ -107,8 +107,8 @@ The original atlas is released under CC BY-SA 4.0 and this derived file keeps th
   - `approx` — an approximate extent, with a note
   - `sphere` — a sphere around a published coordinate, with its source
 
-**Triage of feedback**: "missed region" reports sent from the web page are issues labelled `missing-term` (template: [.github/ISSUE_TEMPLATE/missing-term.yml](.github/ISSUE_TEMPLATE/missing-term.yml)).
-List them with `gh issue list --label missing-term`, add what is needed to `terms.toml`, run `build` again and close the issues.
+**Triage of feedback**: "missed region" reports sent from the web page arrive by e-mail via Web3Forms, with subjects starting `[BrainDict missing]`; if sending fails, readers can open an issue labelled `missing-term` instead (template: [.github/ISSUE_TEMPLATE/missing-term.yml](.github/ISSUE_TEMPLATE/missing-term.yml)).
+Filter the e-mails by subject and list the issues with `gh issue list --label missing-term`, add what is needed to `terms.toml`, run `build` again and close the issues.
 
 Names that come with an atlas become terms automatically. To add a term, add an entry to `terms.toml` and run `build` again;
 the build fails if a regular expression matches no parcel.

@@ -72,7 +72,9 @@
   .fbform textarea { height: 52px; }
   .fbform p { color: var(--muted); margin: 6px 0; }
   .fbform .acts { display: flex; gap: 8px; align-items: center; }
-  .fbform .go { background: var(--ink); color: #fff; border-radius: 6px; padding: 4px 12px; text-decoration: none; }
+  .fbform .go { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+  .fbform .go:disabled { opacity: .5; cursor: default; }
+  .fbform .fbnote { margin-left: 0; }
   .fbnote { color: var(--muted); margin-left: 8px; }
   .eg { color: var(--accent); cursor: pointer; text-decoration: underline; background: none; border: 0; padding: 0;
         font: inherit; }
@@ -1734,40 +1736,59 @@ function renderTracts() {
 }
 
 // ── 反馈：没识别出来的词或句子 ──
-// 填好后打开 GitHub 的新建 issue 页面（已预填），由用户自己在那里确认提交；不点“提交”什么都不会发出去。
+// 点“提交”后，反馈栏里的两栏内容经 Web3Forms（表单转邮件服务）发给开发者；发送失败时给出预填好的 GitHub issue 链接作为备用。
+// access key 是公开的：只能用来给开发者发反馈。
+const FB_API = 'https://api.web3forms.com/submit', FB_KEY = '4bc045d6-12a0-44ab-8729-844cd90c60e7'
 const FB_NEW = 'https://github.com/YhJiao96/BrainDict/issues/new'
 const fbText = el('textarea', { maxlength: 600 }), fbWhere = el('input', { type: 'text', maxlength: 300 })
-const fbNote = el('span', { class: 'fbnote', hidden: '' }, L('已打开 GitHub 页面，在那里点 Create 才算提交。', 'GitHub opened in a new tab; press Create there to send it.'))
+const fbTrap = el('input', { type: 'checkbox', tabindex: '-1', hidden: '' })      // 蜜罐：正常用户看不到也不会勾
+const fbNote = el('span', { class: 'fbnote', hidden: '' })
+const fbMsg = el('span', { class: 'fbnote' })
 const fbBtn = el('button', { class: 'fbtn', onclick: () => {
   const q = $('#q'), all = q.value.trim(), sel = q.value.slice(q.selectionStart, q.selectionEnd).trim()
   fbText.value = (sel || (all.length <= 300 ? all : '')).slice(0, 600)      // 选中的那部分；没有选中且输入不长时用整段
-  fbWhere.value = ''
+  fbWhere.value = ''; fbMsg.replaceChildren()
   fbForm.hidden = false; fbBtn.hidden = fbNote.hidden = true
   fbText.focus()
 } }, L('没识别出想找的脑区？反馈', 'Missed a region? Send feedback'))
-const fbClose = sent => { fbForm.hidden = true; fbBtn.hidden = false; fbNote.hidden = !sent }
+const fbClose = note => { fbForm.hidden = true; fbBtn.hidden = false; fbNote.hidden = !note; fbNote.textContent = note ?? '' }
+function fbIssueUrl(t, w) {
+  const u = new URL(FB_NEW)
+  u.searchParams.set('template', 'missing-term.yml')
+  u.searchParams.set('title', '[missing] ' + t.replace(/\s+/g, ' ').slice(0, 60))
+  u.searchParams.set('text', t)
+  if (w) u.searchParams.set('where', w)
+  return u
+}
+let fbLast = 0
+const fbSend = el('button', { class: 'go', onclick: async () => {
+  const t = fbText.value.trim(), w = fbWhere.value.trim()
+  if (!t) { fbText.focus(); return }
+  if (Date.now() - fbLast < 15000) { fbMsg.textContent = L('刚提交过，请稍等几秒。', 'Just sent; please wait a few seconds.'); return }
+  fbSend.disabled = true; fbMsg.textContent = L('正在提交…', 'Sending…')
+  try {
+    const r = await fetch(FB_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ access_key: FB_KEY, subject: '[BrainDict missing] ' + t.replace(/\s+/g, ' ').slice(0, 60), from_name: 'BrainDict feedback',
+        text: t, where: w || '-', lang: LANG, botcheck: fbTrap.checked }) })
+    if (!r.ok || !(await r.json()).success) throw new Error(r.status)
+    fbLast = Date.now()
+    fbClose(L('已收到，谢谢！', 'Received, thank you!'))
+  } catch {
+    fbMsg.replaceChildren(L('提交失败。可以改用 ', 'Sending failed. You can use '),
+      el('a', { href: fbIssueUrl(t, w), target: '_blank', rel: 'noopener' }, L('GitHub issue', 'a GitHub issue')), L(' 反馈。', ' instead.'))
+  }
+  fbSend.disabled = false
+} }, L('提交', 'Send'))
 const fbForm = el('div', { class: 'fbform', hidden: '' },
   el('label', {}, L('想让它识别出的词或句子', 'Word or sentence that should be recognised')), fbText,
-  el('label', {}, L('它指的是哪里（可选）：全称、坐标或文献出处', 'What it refers to (optional): full name, coordinate or reference')), fbWhere,
-  el('p', {}, L('会在新标签页打开 GitHub 的 issue 页面（需要 GitHub 账号），只带上面两栏的内容，提交前可以修改；提交后公开可见。',
-    'This opens a GitHub issue page in a new tab (a GitHub account is needed) with only the two fields above; you can edit it before submitting. Issues are public.')),
-  el('div', { class: 'acts' },
-    el('a', { class: 'go', href: FB_NEW, target: '_blank', rel: 'noopener', onclick: e => {
-      const t = fbText.value.trim(), w = fbWhere.value.trim()
-      if (!t) { e.preventDefault(); fbText.focus(); return }
-      const u = new URL(FB_NEW)
-      u.searchParams.set('template', 'missing-term.yml')
-      u.searchParams.set('title', '[missing] ' + t.replace(/\s+/g, ' ').slice(0, 60))
-      u.searchParams.set('text', t)
-      if (w) u.searchParams.set('where', w)
-      e.currentTarget.href = u
-      fbClose(true)
-    } }, L('去 GitHub 提交', 'Continue on GitHub')),
-    el('button', { class: 'fbtn', onclick: () => fbClose(false) }, L('取消', 'Cancel'))))
+  el('label', {}, L('它指的是哪里（可选）：全称、坐标或文献出处', 'What it refers to (optional): full name, coordinate or reference')), fbWhere, fbTrap,
+  el('p', {}, L('提交后，上面两栏的内容会发给开发者（经 Web3Forms 转成邮件），用来补充词典；其余粘贴的文字不会发送。',
+    'On sending, the two fields above go to the developer (as an e-mail via Web3Forms) to improve the dictionary; nothing else you pasted is sent.')),
+  el('div', { class: 'acts' }, fbSend, el('button', { class: 'fbtn', onclick: () => fbClose() }, L('取消', 'Cancel')), fbMsg))
 $('#fb').append(fbBtn, fbNote, fbForm)
 function syncFb(text) {                       // 输入框有内容时才出现；清空后收起
   $('#fb').hidden = !text.trim()
-  if (!text.trim()) fbClose(false)
+  if (!text.trim()) fbClose()
 }
 
 let timer
