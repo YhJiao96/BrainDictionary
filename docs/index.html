@@ -12,7 +12,7 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { font: 14px/1.5 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; color: var(--ink);
-         background: var(--bg); display: grid; grid-template-columns: 400px 1fr; }
+         background: var(--bg); display: grid; grid-template-columns: 400px 1fr auto; }
   aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column;
           min-height: 0; height: 100vh; }
   header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
@@ -78,13 +78,14 @@
   .show label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
   .show input { margin: 0; }
   .pct { color: var(--muted); }
+  .warn { font-size: 12px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 4px 8px; margin-top: 6px; color: #92400e; }
   .n { color: var(--muted); font-size: 12px; margin-top: 4px; }
   .sect small { opacity: .8; }
   .tags { display: flex; flex-wrap: wrap; gap: 4px; }
   .tag { font-size: 12px; background: #f3f4f6; border-radius: 4px; padding: 0 6px; }
   .tag small { color: var(--muted); }
-  #tracts { position: absolute; top: 44px; right: 12px; width: 236px; max-height: calc(100% - 84px); overflow-y: auto; z-index: 2;
-            background: rgba(255,255,255,.93); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  #tracts { width: 250px; height: 100vh; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+            padding: 12px 12px 24px; font-size: 12px; }
   #tracts .sect { margin: 8px 0 2px; }
   #tracts .hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
   #tracts span.hint { margin: 0; }
@@ -118,7 +119,7 @@
     <a href="https://www.templateflow.org" target="_blank" rel="noopener">TemplateFlow</a>；Schaefer 来自
     <a href="https://github.com/ThomasYeoLab/CBIG" target="_blank" rel="noopener">CBIG</a>；Melbourne 皮层下图谱来自
     <a href="https://github.com/yetianmed/subcortex" target="_blank" rel="noopener">作者仓库</a>；Brodmann 来自
-    <a href="https://github.com/neurolabusc/MRIcron" target="_blank" rel="noopener">MRIcron</a>；HCP-MMP 来自公开镜像，其网络归属来自
+    <a href="https://github.com/neurolabusc/MRIcron" target="_blank" rel="noopener">MRIcron</a>；HCP-MMP 表面文件按 HCP 开放数据条款随本页分发（体积版在线读取），其网络归属来自
     <a href="https://github.com/ColeLab/ColeAnticevicNetPartition" target="_blank" rel="noopener">Cole-Anticevic 网络划分</a>；Brainnetome 图谱及其行为域 / 范式类别画像来自
     <a href="https://atlas.brainnetome.org" target="_blank" rel="noopener">Brainnetome Center</a>（表面版取自 CHCP 仓库）。纤维束为
     <a href="https://brain.labsolver.org/hcp_trk_atlas.html" target="_blank" rel="noopener">HCP-1065 群体纤维束图谱</a>（Yeh 2022）的抽样简化版，CC BY-SA 4.0，原始数据来自 Human Connectome Project（WU-Minn Consortium）。显示用
@@ -135,7 +136,6 @@
       <div class="seg" id="xray"><button data-v="auto" class="on">皮层：自动</button><button data-v="solid">实心</button><button data-v="glass">半透明</button></div>
       <div class="seg" id="tractsw"><button data-v="off" class="on">纤维束：关</button><button data-v="on">开</button></div>
     </div>
-    <div id="tracts" hidden></div>
     <div id="busy" hidden></div>
     <div class="hud" id="hud3d">fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放</div>
     <canvas id="gl3d"></canvas>
@@ -145,6 +145,7 @@
     <canvas id="gl2d"></canvas>
   </div>
 </main>
+<section id="tracts" hidden></section>
 
 <script type="module">
 import { Niivue, NVMesh, SLICE_TYPE, SHOW_RENDER } from './vendor/niivue.js'
@@ -551,6 +552,13 @@ for (const t of dict.terms) for (const a of new Set([t.name, ...t.aliases])) {
   aliasIndex.push({ term: t, alias: a, re: new RegExp(body, a.length <= 4 && ascii ? 'g' : 'gi') })
 }
 aliasIndex.sort((a, b) => b.alias.length - a.alias.length)
+// 弱别名：很短的分区名（46、PF、H、A46 …），区分大小写、整词匹配；排在所有正式名称之后，结果里带提示
+const weakIndex = []
+for (const t of dict.terms) for (const a of t.weak ?? []) {
+  const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  weakIndex.push({ term: t, alias: a, weak: true, digits: /^\d+$/.test(a), re: new RegExp(`(?<![A-Za-z0-9./-])${esc}(?![A-Za-z0-9/-]|\\.\\d)`, 'g') })
+}
+weakIndex.sort((a, b) => b.alias.length - a.alias.length)
 const HEMI_BEFORE = /(left|right|bilateral|lh|rh|\bl\.?|\br\.?|左侧?|右侧?|双侧)[\s-]*$/i
 
 function parse(text) {
@@ -563,12 +571,15 @@ function parse(text) {
     used.push([m.index, m.index + m[0].length])
     items.push({ kind: 'coord', pos: m.index, raw: xyz })
   }
-  for (const { term, alias, re } of aliasIndex) for (const m of s.matchAll(re)) {
+  // 纯数字的弱别名只在输入很短（像是在查一个名称）时才匹配，否则一段文字里的每个数字都会被当成分区
+  const short = s.trim().length <= 40
+  for (const { term, alias, re, weak, digits } of [...aliasIndex, ...weakIndex]) for (const m of s.matchAll(re)) {
+    if (digits && !short) continue
     if (!free(m.index, m.index + m[0].length)) continue
     used.push([m.index, m.index + m[0].length])
     const h = HEMI_BEFORE.exec(s.slice(Math.max(0, m.index - 12), m.index))?.[1]?.toLowerCase()
     const hemi = !h ? null : /^(left|lh|l\.?|左)/.test(h) ? 'L' : /^(right|rh|r\.?|右)/.test(h) ? 'R' : 'B'
-    items.push({ kind: 'term', pos: m.index, term, hemi, text: m[0] })
+    items.push({ kind: 'term', pos: m.index, term, hemi, text: m[0], weak: !!weak })
   }
   items.sort((a, b) => a.pos - b.pos)
   // 同一术语、同一半球只留第一次出现
@@ -666,7 +677,9 @@ function baseView() {
   const it = items[active]
   if (!it) return null
   if (it.kind === 'coord') return { type: 'coord', raw: it.raw, mni: it.mni }
-  return it.view ??= { type: 'term', term: it.term, hemi: it.hemi, def: 0 }
+  // 弱匹配：默认显示以这个短名称命名的那个分区定义
+  return it.view ??= { type: 'term', term: it.term, hemi: it.hemi, weak: it.weak ? it.text : null,
+    def: it.weak ? Math.max(0, it.term.defs.findIndex(d => d.label === it.text + ' 分区')) : 0 }
 }
 
 function run(resetActive = true) {
@@ -683,7 +696,7 @@ function run(resetActive = true) {
     box.append(el('div', { class: 'sect' }, `在文中找到 ${items.length} 处`))
     box.append(el('div', { class: 'chips' }, items.map((it, i) =>
       el('button', { class: 'chip' + (i === active ? ' on' : ''), onclick: () => { active = i; nav = []; run(false) } },
-        it.kind === 'coord' ? `(${fmt(it.raw)})` : it.text,
+        it.kind === 'coord' ? `(${fmt(it.raw)})` : it.text, it.weak ? el('small', {}, ' ?') : null,
         it.kind === 'term' && it.hemi ? el('small', {}, ' ' + ({ L: '左', R: '右', B: '双侧' })[it.hemi]) : null))))
   } else {
     const f = fuzzy(text)
@@ -786,6 +799,9 @@ const VIEWS = {
       box.append(el('div', { class: 'chips' },
         ts.map(t => lk(t.name, { type: 'term', term: t, hemi: p.hemi ?? null,
           def: Math.max(0, t.defs.findIndex(d => d.atlas === a.id && d.ids?.includes(p.id))) })),
+        p.sect ? lk(p.sect + '（Glasser 22 区组）', { type: 'group', title: p.sect, atlas: a.id,
+          sub: 'HCP-MMP 的 22 个区组之一（Glasser 2016 补充材料的分组，取自公开整理表）',
+          ids: a.parcels.filter(x => x.sect === p.sect).map(x => x.id) }) : null,
         lk(a.short + ' 全部分区', atlasView(a))))
     }
     if (show.net) {
@@ -828,6 +844,9 @@ const VIEWS = {
     $('#hud3d').textContent = `${t.name} · ${TYPE_NAME[d.type]}`
     box.append(el('h2', {}, t.name, hemi !== 'B' ? `（${HEMI_NAME[hemi]}侧）` : ''))
     if (t.aliases.length) box.append(el('div', { class: 'aka' }, '又作：' + t.aliases.join('、')))
+    if (v.weak) box.append(el('div', { class: 'warn' }, `“${v.weak}” 单独出现，不一定指这个分区。想确认可以写全，例如 `,
+      [t.name, ...t.aliases].filter(n => n !== v.weak).slice(0, 2).flatMap((n, i) => [i ? '、' : null,
+        el('button', { class: 'eg', onclick: () => { $('#q').value = n; run() } }, n)]), '。'))
     if (t.defs.length > 1) box.append(el('div', { class: 'sect' }, `${t.defs.length} 种定义，点击切换`))
     t.defs.forEach((d, n) => {
       let title, sub = [], extra = null
@@ -1018,7 +1037,10 @@ async function hilite(a, p) {
 
 async function updateTracts() {
   const my = ++tractTok, panel = $('#tracts')
-  panel.hidden = !tractOn
+  if (panel.hidden === tractOn) {            // 面板是独立的一栏，开关时画布宽度会变
+    panel.hidden = !tractOn
+    nv3.resizeListener(); nv2.resizeListener(); nv3.drawScene(); nv2.drawScene()
+  }
   if (!tractOn || !current) {
     if (tractMesh) { nv3.removeMesh(tractMesh); tractMesh = null; nv3.drawScene() }
     clearHilite()

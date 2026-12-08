@@ -95,9 +95,10 @@ ATLASES = {
     "HCPMMP": dict(
         name="HCP-MMP 1.0（Glasser 360 分区）", short="HCP-MMP", kind="cortical",
         dseg="HCP-MMP.nii.gz", remap="swap180", names="cifti", surf="native", dlabel=MMP_NAME,
+        surf_local="data/atlas/HCP-MMP1.32k_fs_LR.dlabel.nii",     # 按 HCP 开放数据条款随仓库分发
         note="表面版是原生数据；体积版是投到 ICBM152 2009a 模板上的近似版本（来自 DSI Studio 图谱库）",
         citation="Glasser et al. 2016, Nature",
-        license="HCP 开放数据使用条款；使用时从公开仓库读取"),
+        license="WU-Minn HCP 开放数据使用条款；表面文件随本仓库分发（条款见 docs/data/atlas/README.md）"),
     "Brainnetome": dict(
         name="Brainnetome（Fan 2016，246 分区）", short="Brainnetome", kind="mixed",
         dseg="Brainnectome.nii.gz", names="Brainnectome.txt", surf="native", dlabel="fsaverage.BN_Atlas.32k_fs_LR.dlabel.nii",
@@ -427,7 +428,44 @@ def build_terms(P):
         for base, ids in groups(aid).items():
             short = re.sub(r" \(.*\)", "", base)
             T.add(short, [], [pdef(aid, ids)], auto=True)
+
+    # 太短、不能直接匹配的分区名（46、PF、H、A1 …）记成“弱别名”：文中单独出现时也列出来，但提示可能不是它
+    for t in T.terms:
+        weak = [d["label"][:-3] for d in t["defs"]
+                if d["kind"] == "parcels" and d["atlas"] in ("HCPMMP", "Brainnetome") and d["label"].endswith(" 分区")]
+        have = {t["name"], *t["aliases"]}
+        weak = sorted({w for w in weak if w not in have})
+        if weak:
+            t["weak"] = weak
     return T.terms
+
+
+# HCP-MMP 的 22 个区组（Glasser 2016 补充材料的分组；这里取自公开整理表 HCP-MMP1_UniqueRegionList.csv，
+# 个别分区的归属可能与原文略有出入）
+HCP_SECTIONS = {
+    "Primary Visual": "V1",
+    "MT+ Complex and Neighboring Visual Areas": "MST LO1 LO2 MT PH V4t FST V3CD LO3",
+    "Dorsal Stream Visual": "V6 V3A V7 IPS1 V3B V6A",
+    "Early Visual": "V2 V3 V4",
+    "Ventral Stream Visual": "V8 FFC PIT VMV1 VMV3 VMV2 VVC",
+    "Somatosensory and Motor": "4 3b 1 2 3a",
+    "Premotor": "FEF PEF 55b 6d 6v 6r 6a",
+    "Posterior Cingulate": "RSC POS2 PCV 7m POS1 23d v23ab d23ab 31pv ProS DVT 31pd 31a",
+    "Early Auditory": "A1 52 RI PFcm PBelt MBelt LBelt",
+    "Temporo-Parieto-Occipital Junction": "PSL STV TPOJ1 TPOJ2 TPOJ3",
+    "Dorsolateral Prefrontal": "SFL 8Av 8Ad 8BL 9p 8C p9-46v 46 a9-46v 9-46d 9a i6-8 s6-8",
+    "Superior Parietal": "7Pm 7AL 7Am 7Pl 7PC LIPv VIP MIP LIPd AIP",
+    "Paracentral Lobular and Mid Cingulate": "5m 5mv 23c 5L 24dd 24dv SCEF 6ma 6mp",
+    "Anterior Cingulate and Medial Prefrontal": "p24pr 33pr a24pr p32pr a24 d32 8BM p32 10r 9m 10v 25 s32 pOFC a32pr p24",
+    "Orbital and Polar Frontal": "47m 10d a10p 10pp 11l 13l OFC 47s p10p",
+    "Inferior Frontal": "44 45 47l a47r IFJa IFJp IFSp IFSa p47r",
+    "Posterior Opercular": "43 OP4 OP1 OP2-3 FOP1",
+    "Insular and Frontal Opercular": "PoI2 FOP4 MI Pir AVI AAIC FOP3 FOP2 PoI1 Ig FOP5 PI",
+    "Auditory Association": "TA2 STGa A5 STSda STSdp STSvp A4 STSva",
+    "Inferior Parietal": "PFt PGp IP2 IP1 IP0 PFop PF PFm PGi PGs",
+    "Medial Temporal": "EC PreS H PeEc PHA1 PHA3 TF PHA2",
+    "Lateral Temporal": "TGd TE1a TE1p TE2a TE2p PHT TGv TE1m",
+}
 
 
 # ───────────────────────── 网络归属 ─────────────────────────
@@ -468,6 +506,10 @@ def build(_args):
         vol, surf, parcels = read_atlas(aid, pts)
         P[aid], S[aid] = parcels, surf
     yeo_overlap(P, S)
+    sect_of = {r.lower(): k for k, v in HCP_SECTIONS.items() for r in v.split()}      # 两处大小写写法不同（7Pl / 7PL）
+    assert len(sect_of) == 180
+    for p in P["HCPMMP"]:
+        p["sect"] = sect_of[p["base"].lower()]
     for aid, a in ATLASES.items():
         parcels, surf = P[aid], S[aid]
         msg = f"图谱 {aid}：{len(parcels)} 个分区"
@@ -481,7 +523,7 @@ def build(_args):
             vol_url=FILES[a["dseg"]] if a["dseg"] else None, lr_offset=a.get("lr_offset", 0), remap=a.get("remap", ""),
             net_url=FILES["cortex_parcel_network_assignments.txt"] if aid == "HCPMMP" else None,
             bd_url=a.get("bd_url"), pc_url=a.get("pc_url"), surf_remap=a.get("surf_remap", ""),
-            surf_method=a.get("surf"), surf_url=FILES[a["dlabel"]] if a.get("surf") == "native" else None,
+            surf_method=a.get("surf"), surf_url=(a.get("surf_local") or FILES[a["dlabel"]]) if a.get("surf") == "native" else None,
             parcels=[{k: v for k, v in p.items() if k != "base"} for p in parcels]))
 
     # 空白 mask 体积和全零顶点层：查看器把选中的区域画在上面（自己生成的，不含第三方数据）

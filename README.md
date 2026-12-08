@@ -22,7 +22,7 @@ python3 scripts/braindict.py export "DLPFC" --hemi L   # 每个定义导出一�
 
 ## 数据与许可
 
-仓库里**不含任何图谱或模板数据**（唯一的例外是下面说的纤维束简化版）。网页打开时由浏览器直接从官方源读取：模板、Harvard-Oxford、丘脑核团来自
+仓库里只带两份第三方数据：HCP-MMP 的表面标签文件（按 HCP 开放数据条款再分发，见 [docs/data/atlas/README.md](docs/data/atlas/README.md)）和下面说的纤维束简化版。其余图谱和模板都不入库。网页打开时由浏览器直接从官方源读取：模板、Harvard-Oxford、丘脑核团来自
 TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签投影到表面、皮层下结构的 3D 网格都在浏览器里现算。
 文字解析也在本地完成，粘贴的内容不会上传。`docs/vendor/niivue.js` 是 NiiVue 0.69.0（BSD-2-Clause）。
 这些数据源不可用时网页会无法加载。
@@ -77,7 +77,8 @@ TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签�
 
 文中可以直接识别的写法：解剖名和缩写（mPFC、sgACC）、Brodmann 区（BA46、Brodmann area 46、area 46）、
 HCP-MMP 分区名（8Av、area 46、8A = 8Av + 8Ad）、皮层下亚区（NAc shell、pulvinar、THA-VPm）。
-纯数字或一两个字母的分区名（如 46、PF、H）必须带 “area” 前缀，避免误判。
+很短的分区名（如 PF、H、A46）单独出现时也会列出，但带 “?” 和提示，说明不一定是要找的分区；
+纯数字（如 46）只在输入很短时才这样匹配，整段文字里的数字不会被当成分区。
 
 ## 已知问题
 
@@ -91,5 +92,5 @@ HCP-MMP 分区名（8Av、area 46、8A = 8Av + 8Ad）、皮层下亚区（NAc sh
 - 纤维束图谱只含主要的深部纤维束（每束抽样少量流线），短的皮层间联络纤维不在内；“主要连接区”按流线另一端 4 mm 内最近的分区统计，只是粗略示意。
 - Cole-Anticevic 网络划分和 Brainnetome 图谱为非商业许可，网页只在使用时在线读取。
 - Brodmann 图谱是在单个模板脑上的近似划分；丘脑核团图谱原在 MNI152NLin2009cAsym 空间，有约 1–2 mm 偏差。
-- HCP-MMP 文件取自第三方公开仓库的镜像，该仓库变动时需要换地址。
+- HCP-MMP 的 22 个区组取自公开整理表（HCP-MMP1_UniqueRegionList.csv），个别分区的归属可能与 Glasser 2016 补充材料略有出入；DLPFC 区组的 13 个分区已核对。
 - 坐标识别会把形如 `n = 24, 12, 3` 的数字误认成坐标；缩写（如 SN）也可能有歧义。

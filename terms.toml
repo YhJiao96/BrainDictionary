@@ -69,7 +69,7 @@ aliases = ["DLPFC", "dlPFC", "dorsolateral PFC", "dorsolateral prefrontal", "背
   atlas = "HCPMMP"
   match = ['^(8C|8Av|i6-8|s6-8|SFL|8BL|9p|9a|8Ad|p9-46v|a9-46v|46|9-46d)$']
   type = "approx"
-  note = "Glasser 2016 补充材料中归入背外侧前额叶区段的 13 个分区"
+  note = "Glasser 2016 的 22 个区组中 Dorsolateral Prefrontal 区组的全部 13 个分区（已对照公开整理表核对）；文献里的 DLPFC 范围不统一，所以仍标为近似"
   source = "Glasser et al. 2016, Nature"
 
 [[term]]
@@ -136,7 +136,7 @@ aliases = ["mPFC", "MPFC", "medial PFC", "medial prefrontal", "内侧前额叶"]
   atlas = "HCPMMP"
   match = ['^(9m|8BM|10r|10v|d32|p32|s32)$']
   type = "approx"
-  note = "内侧面的 9、8B、10、32 区；不含 24 区（ACC）和 25 区"
+  note = "内侧面的 9、8B、10、32 区；不含 24 区（ACC）和 25 区。Glasser 2016 没有单独的 mPFC 区组，这些分区都在 Anterior Cingulate and Medial Prefrontal 区组内（已核对）"
 
 [[term]]
 name = "Ventromedial prefrontal cortex"
