@@ -1340,7 +1340,7 @@ async function analyse(sel, list, T) {
   const extra = new Map()
   if (selProb) selProb.forEach((p, b) => { if (p != null && p >= T2R_MIN) { extra.set(b, p); bprob.set(b, p) } })
   const all = [...tg.values()].map(t => ({ ...t, n: by.get(t.a.id + ':' + t.p.id).length }))
-  const cortical = all.filter(t => t.a === mmp).sort((x, y) => (y.prob ?? -1) - (x.prob ?? -1) || y.n - x.n).slice(0, 8)
+  const cortical = all.filter(t => t.a === mmp).sort((x, y) => y.n - x.n || (y.prob ?? -1) - (x.prob ?? -1)).slice(0, 8)
   const deep = all.filter(t => t.a !== mmp).sort((x, y) => y.n - x.n).slice(0, 4)
   for (const t of [...cortical, ...deep]) t.info = await unify(t.a, t.p)
   return { kept, by, cortical, deep, bprob, extra, hasTable: !!TR, inTable: b => !!TR && TR.col[b] >= 0 }
