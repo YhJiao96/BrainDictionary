@@ -65,6 +65,12 @@
   canvas { width: 100%; height: 100%; display: block; outline: none; }
   .tools { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; z-index: 2; }
   .tools .seg button { padding: 3px 8px; }
+  #legend3d { position: absolute; right: 12px; top: 74px; z-index: 2; max-width: 230px; font-size: 12px; line-height: 1.5; background: #ffffffe6;
+              border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+  #legend3d .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  #legend3d .k { color: var(--muted); }
+  #legend3d .ends { margin-left: 15px; }
+  body.compact #legend3d { top: auto; bottom: 30px; right: 6px; max-width: 180px; font-size: 11px; }
   #projinfo { bottom: 28px; color: #92400e; background: #fffbebdd; border-radius: 4px; padding: 2px 6px; text-align: right; white-space: pre-line; }
   .seg[hidden] { display: none; }
   .hud { position: absolute; right: 12px; bottom: 8px; font-size: 12px; color: var(--muted); z-index: 2;
@@ -178,6 +184,7 @@
       <div class="seg" id="tractsw"><button data-v="off" class="on">纤维束：关</button><button data-v="on">开</button></div>
     </div>
     <div id="busy" hidden></div>
+    <div id="legend3d" hidden></div>
     <div class="hud" id="projinfo" hidden></div>
     <div class="hud" id="hud3d">fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放</div>
     <canvas id="gl3d"></canvas>
@@ -1377,6 +1384,7 @@ function clearHilite(redraw = true) {
   hiVol.img.fill(0)
   for (const r of document.querySelectorAll('#tracts .rowb.on[data-k]')) r.classList.remove('on')
   if (redraw) { for (const m of Object.values(cortex)) m.updateMesh(nv3.gl); nv2.updateGLVolume(); nv3.drawScene() }
+  renderLegend()
 }
 async function hilite(a, p) {
   clearHilite(false)
@@ -1400,7 +1408,26 @@ async function hilite(a, p) {
   hiKey = a.id + ':' + p.id
   const only = (tractRes?.by.get(hiKey) ?? []).filter(x => bundleOnly == null || tractRes.T.sb[x.s] === bundleOnly)
   await showFibers(tractRes.T, only)                      // 只留当前选区和这个连接区之间的流线
+  renderLegend()
   $('#hud3d').textContent = L(`红：当前选区 · 蓝：${p.name}（${a.short}）· 两者之间 ${only.length} 条示意流线`, `red: selection · blue: ${p.name} (${a.short}) · ${only.length} sample streamlines between them`)
+}
+// 3D 图右侧的图例：红 = 起点（当前选区），蓝 = 终点；终点名称可以点进去看该分区的说明
+function renderLegend() {
+  const box = $('#legend3d'), R = tractRes
+  const one = R && hiKey ? R.all.find(t => t.a.id + ':' + t.p.id === hiKey) : null
+  if (!tractOn || !R || R.sel !== current || (!R.ends && !one)) { box.hidden = true; return }
+  const v = nav.at(-1) ?? baseView(), bn = b => { const x = R.T.meta.bundles[b]; return x.name + (x.hemi ? ` (${x.hemi})` : '') }
+  const sw = c => el('span', { class: 'sw', style: `background:${c}` })
+  const link = t => el('a', { class: 'lk', href: '#', title: L('查看这个分区的说明', 'Open this parcel'), onclick: e => { e.preventDefault(); clearHilite(false); go(parcelView(t.a, t.p)) } }, t.p.name)
+  const ends = one ? [one] : [...R.ends.cortical, ...R.ends.deep]
+  const nOf = t => R.by.get(t.a.id + ':' + t.p.id).filter(x => bundleOnly == null || R.T.sb[x.s] === bundleOnly).length
+  box.replaceChildren(
+    el('div', {}, sw('#b91c1c'), el('span', { class: 'k' }, L('起点 ', 'From ')), v ? titleOf(v) : ''),
+    bundleOnly != null ? el('div', {}, sw('linear-gradient(90deg,#22c55e,#3b82f6)'), el('span', { class: 'k' }, L('纤维束 ', 'Bundle ')), bn(bundleOnly)) : null,
+    el('div', {}, sw('#2563eb'), el('span', { class: 'k' }, L('终点 ', 'To ')), ends.length ? null : L('无（另一端不在已收录的分区里）', 'none (far ends fall in no parcel)')),
+    el('div', { class: 'ends' }, ends.map(t => el('div', {}, link(t), ' ', el('span', { class: 'cnt' }, L(`${nOf(t)} 条`, `${nOf(t)}`))))),
+    el('div', { class: 'k' }, L('流线颜色表示走向；点名称查看该分区', 'Streamline colour shows direction; click a name to open that parcel')))
+  box.hidden = false
 }
 // 选中某一束时：它的流线另一端落在哪些区（终点），按条数排；并把这些区涂成蓝色
 async function bundleEnds(b) {
@@ -1429,6 +1456,7 @@ async function paintEnds() {
   }
   for (const m of Object.values(cortex)) m.updateMesh(nv3.gl)
   nv2.updateGLVolume(); nv3.drawScene()
+  renderLegend()
 }
 const shownList = () => bundleOnly == null ? tractRes.list : tractRes.list.filter(x => tractRes.T.sb[x.s] === bundleOnly)
 
@@ -1467,6 +1495,7 @@ async function unify(a, p) {
 
 async function updateTracts() {
   const my = ++tractTok, panel = $('#tracts')
+  renderLegend()
   if (panel.hidden === tractOn) {            // 面板是独立的一栏，开关时画布宽度会变
     panel.hidden = !tractOn
     nv3.resizeListener(); nv2.resizeListener(); nv3.drawScene(); nv2.drawScene()
@@ -1493,7 +1522,7 @@ async function updateTracts() {
   // 按抽样流线数排序（图上看到的多少）；人群概率只作为附注。概率表支持、但抽样流线没碰到的束排在最后
   const bundles = [...nb].map(([b, n]) => ({ b, n, prob: R.bprob.get(b) ?? null, tab: R.inTable(b), ...T.meta.bundles[b] }))
     .sort((x, y) => y.n - x.n || (y.prob ?? -1) - (x.prob ?? -1)).slice(0, 10)
-  tractRes = { T, list: kept, bundles, by: R.by, all: R.all, cortical: R.cortical, deep: R.deep, hasTable: R.hasTable, ends: null }
+  tractRes = { sel, T, list: kept, bundles, by: R.by, all: R.all, cortical: R.cortical, deep: R.deep, hasTable: R.hasTable, ends: null }
   bundleOnly = null
   renderTracts()
   await showFibers(T, kept)
