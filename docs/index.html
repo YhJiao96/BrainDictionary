@@ -1518,7 +1518,7 @@ function renderLegend() {
     el('div', {}, sw('#b91c1c'), el('span', { class: 'k' }, L('起点 ', 'From ')), v ? titleOf(v) : ''),
     ...(bundleOnly != null ? [el('div', {}, sw('linear-gradient(90deg,#22c55e,#3b82f6)'), el('span', { class: 'k' }, L('纤维束 ', 'Bundle ')), bn(bundleOnly))] : []),
     el('div', {}, sw('#2563eb'), el('span', { class: 'k' }, L('终点 ', 'To ')), ends.length ? null : L('无（另一端不在已收录的分区里）', 'none (far ends fall in no parcel)')),
-    el('div', { class: 'ends' }, ends.map(t => el('div', {}, link(t), t.info?.anat ? el('span', { class: 'k' }, L(`（${t.info.anat}）`, ` (${t.info.anat})`)) : null, ' ', el('span', { class: 'cnt' }, L(`${nOf(t)} 条`, `${nOf(t)}`)), t.prob != null ? el('span', { class: 'prob', title: L('人群概率', 'Population probability') }, `${t.prob}%`) : null))),
+    el('div', { class: 'ends' }, ends.map(t => el('div', {}, link(t), t.info?.anat ? el('span', { class: 'k' }, L(`（${t.info.anat}）`, ` (${t.info.anat})`)) : null, ' ', el('span', { class: 'cnt' }, L(`${nOf(t)} 条`, `${nOf(t)}`)), t.prob != null ? el('span', { class: 'prob', title: L('人群概率', 'Population probability') }, `${t.prob}%`) : el('span', { class: 'k' }, L(' 无概率数据', ' no probability data'))))),
     ...[pickKey ? el('div', {}, sw('#facc15'), el('span', { class: 'k' }, L('黄色 = 点中的终点（切片里也标出）', 'yellow = the end point you clicked (also on the slices)'))) : null].filter(Boolean),
     el('div', { class: 'k' }, L('流线颜色表示走向', 'Streamline colour shows direction')))
   box.hidden = false
@@ -1648,6 +1648,8 @@ function renderTracts() {
   const through = list.length && list.every(x => x.near === -1)
   const pc = v => el('span', { class: 'prob', title: L('人群概率：1065 名 HCP 被试中该束连到该分区的比例', 'Population probability: share of 1065 HCP subjects in whom the tract reaches the area') }, `${v}%`)
   const cnt = n => el('span', { class: 'cnt', title: L('图中这一项的示意流线条数（每束只抽样了少量流线）', 'Number of sample streamlines drawn for this item (each bundle is only sparsely sampled)') }, L(`${n} 条`, `${n}`))
+  const noProb = why => el('small', { title: why }, L(' 无概率数据', ' no probability data'))
+  const whySub = L('Yeh 2022 的束—分区概率表只含 HCP-MMP 皮层分区，皮层下结构没有人群概率；这里只是按流线末端位置推断', 'The tract-to-region table of Yeh 2022 covers HCP-MMP cortical areas only, so there is no population probability for subcortical structures; this is inferred from streamline end points')
   const target = (t, note) => {
     const row = el('button', { class: 'rowb', 'data-k': t.a.id + ':' + t.p.id,
       onclick: () => {
@@ -1655,7 +1657,7 @@ function renderTracts() {
         hilite(t.a, t.p).then(() => row.classList.add('on'))
       },
       ondblclick: () => { clearHilite(false); go(parcelView(t.a, t.p)) },
-    }, t.p.name, t.info.anat ? el('small', {}, L(`（${t.info.anat}）`, ` (${t.info.anat})`)) : null, ' ', cnt(t.n), t.prob != null ? pc(t.prob) : null, el('small', {}, note(t)),
+    }, t.p.name, t.info.anat ? el('small', {}, L(`（${t.info.anat}）`, ` (${t.info.anat})`)) : null, ' ', cnt(t.n), t.prob != null ? pc(t.prob) : null, note(t),
       t.info.parts.length ? el('div', { class: 'sub' }, t.info.parts.join(' · ')) : null)
     return row
   }
@@ -1679,9 +1681,10 @@ function renderTracts() {
       b.n ? cnt(b.n) : el('small', {}, L('抽样流线未经过 ', 'no sampled streamline ')),
       b.prob != null ? pc(b.prob) : !b.tab ? el('small', { title: L('Yeh 2022 的束—分区概率表没有收录这条束，所以没有人群概率；流线本身来自同一份图谱', 'The tract-to-region table of Yeh 2022 does not include this bundle, so there is no population probability; the streamlines come from the same atlas') }, L('无概率数据', 'no probability data')) : null)),
     cortical.length ? el('div', { class: 'sect' }, ends ? L('这条束连到的皮层区（终点，图中蓝色）', 'Cortical areas this bundle reaches (end points, blue)') : L('皮层连接区', 'Connected cortical areas'), el('small', {}, L(' 单击只看两区之间的纤维，双击跳转', ' click to show only the fibres between the two; double-click to open'))) : null,
-    cortical.map(t => target(t, t => ends ? (t.prob != null ? '' : tractRes.inTable(bundleOnly) ? '' : L(' 无概率数据', ' no probability data')) : t.prob != null ? L(` 经 ${bname(t.via)}`, ` via ${bname(t.via)}`) : L(' 按距离推断（表中无此束）', ' inferred by distance (bundle not in the table)'))),
+    cortical.map(t => target(t, t => ends ? (t.prob != null || tractRes.inTable(bundleOnly) ? null : noProb(L('概率表没有收录这条束', 'This bundle is not in the probability table')))
+      : el('small', {}, t.prob != null ? L(` 经 ${bname(t.via)}`, ` via ${bname(t.via)}`) : L(' 按距离推断（表中无此束）', ' inferred by distance (bundle not in the table)')))),
     deep.length ? el('div', { class: 'sect' }, ends ? L('这条束连到的皮层下结构', 'Subcortical structures this bundle reaches') : L('皮层下连接区', 'Connected subcortical structures'), el('small', {}, L(' 按流线末端位置推断', ' inferred from streamline end points'))) : null,
-    deep.map(t => target(t, t => L(` ${Math.round(100 * t.n / nb)}% 的流线`, ` ${Math.round(100 * t.n / nb)}% of streamlines`))),
+    deep.map(t => target(t, () => noProb(whySub))),
     ends && !cortical.length && !deep.length ? el('div', { class: 'hint' }, L('这条束的流线另一端没有落在已收录的分区里。', 'The far ends of this bundle’s streamlines do not fall in any parcel.')) : null,
     el('div', { class: 'hint' }, L('百分数是人群概率：1065 名 HCP 被试中该束连到该分区的比例（Yeh 2022 的束—分区表，只含同侧联络 / 投射纤维和 HCP-MMP 皮层分区）。连接区的百分数取两端分区各自连到这条束的概率中较小的一个。概率低于 10% 的关系不显示。流线是每束抽样的示意，不代表连接强度。',
       'Percentages are population probabilities: the share of 1065 HCP subjects in whom the tract reaches the area (tract-to-region table of Yeh 2022; ipsilateral association / projection tracts and HCP-MMP cortical areas only). For a connected area, the smaller of the two end-point probabilities is shown. Relations below 10% are hidden. Streamlines are a small sample of each bundle and do not indicate connection strength.'),
