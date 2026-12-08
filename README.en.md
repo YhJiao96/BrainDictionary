@@ -124,6 +124,7 @@ Common spelling variants are recognised: dorsolateral / dorso-lateral / dorsal l
 - The volume and surface versions of Schaefer come from different sources with different naming versions (same numbering); the current CBIG names are used throughout.
   Sampling the surface vertices directly into the volume version gives about 81% label agreement.
 - The volume version of HCP-MMP is an approximation projected onto the ICBM152 template and does not correspond exactly to the surface version.
+- Subcortical end points are assigned to the nearest structure within 4 mm of the streamline end, and the subcortical atlas has no hypothalamus, mammillary bodies or septal region, so the anterior ends of the fornix are assigned to the nearest pallidum or thalamus; this does not mean the fornix connects there. When an end lies on the midline (|x| < 4 mm), a lateralised bundle is counted on its own side.
 - The tract atlas contains only the major deep bundles (a few sampled streamlines each); short cortico-cortical association fibres are not included. Subcortical connected regions, and bundles missing from the probability table, are counted by the nearest parcel within 4 mm of the far end of each streamline, which is only a rough indication.
 - The Cole-Anticevic network partition and the Brainnetome atlas have non-commercial licences; the page only reads them online when they are used.
 - The Brodmann atlas is an approximate parcellation on a single template brain; the thalamic nuclei atlas was originally in MNI152NLin2009cAsym space, with an offset of about 1–2 mm.

@@ -1329,12 +1329,18 @@ async function analyse(sel, list, T) {
     }
     return best
   }
-  const labelAt = o => {                     // 端点 → {a, p}：先皮层（HCP-MMP），再皮层下
+  // 皮层下结构的对侧同名结构（Left Thalamus ↔ Right Thalamus）
+  const mirror = p => hos.parcels.find(q => q.name === p.name.replace(/^(Left|Right)/, m => m === 'Left' ? 'Right' : 'Left') && q !== p)
+  const labelAt = (o, bh) => {               // 端点 → {a, p}：先皮层（HCP-MMP），再皮层下。bh = 这条束所在的半球
     const ci = Math.round(pts[o] - ORG[0]), cj = Math.round(pts[o + 1] - ORG[1]), ck = Math.round(pts[o + 2] - ORG[2])
     const m = labM ? nearest(labM, null, ci, cj, ck) : 0
     if (m && mmp.byId[m]) return { a: mmp, p: mmp.byId[m], vox: ci + cj * NX + ck * NX * NY }
     const h = labH ? nearest(labH, okH, ci, cj, ck) : 0
-    return h ? { a: hos, p: hos.byId[h], vox: ci + cj * NX + ck * NX * NY } : null
+    if (!h) return null
+    let p = hos.byId[h]
+    // 端点贴着中线（|x| < 4 mm）时，“最近的结构”落在哪一侧是随机的：单侧的束按它自己所在的一侧算
+    if (bh && p.hemi && p.hemi !== bh && Math.abs(pts[o]) < 4) p = mirror(p) ?? p
+    return { a: hos, p, vox: ci + cj * NX + ck * NX * NY }
   }
   // 选区自身（端点落回选区的不算连接区）
   const selIds = sel.kind === 'parcels' ? new Set(sel.ids) : null
@@ -1357,7 +1363,7 @@ async function analyse(sel, list, T) {
     }
     kept.push(item)
     for (const far of near === 0 ? [e] : near === 1 ? [o] : near === -1 ? [o, e] : []) {
-      const B = labelAt(far)
+      const B = labelAt(far, T.meta.bundles[b].hemi)
       if (!B) continue
       if (selIds && sel.atlas === B.a.id && selIds.has(B.p.id)) continue
       let pB = null
@@ -1399,6 +1405,9 @@ async function showFibers(T, list) {
   for (let x = 0; x < list.length; x += step) pick.push(list[Math.floor(x)].s)
   tractMesh = await NVMesh.readMesh(tckBuffer(T, pick), 'fibers.tck', nv3.gl, 1, new Uint8Array([255, 255, 255, 255]), true)
   nv3.addMesh(tractMesh)
+  // 流线很少时画成粗管，否则一两条细线在半透明的脑里几乎看不见
+  const r = pick.length <= 3 ? 1.0 : pick.length <= 12 ? 0.7 : pick.length <= 40 ? 0.45 : 0
+  if (r) nv3.setMeshProperty(tractMesh.id, 'fiberRadius', r)
   nv3.drawScene()
 }
 
@@ -1689,7 +1698,7 @@ window.addEventListener('message', e => {
   window.scrollTo(0, 0)
 })
 if (window.parent !== window) window.parent.postMessage({ type: 'braindict:ready' }, '*')
-window.braindict = { dict, nv3, nv2, parse, draw, tal2mni, lookup, go, nav: () => nav }
+window.braindict = { dict, nv3, nv2, parse, draw, tal2mni, lookup, go, nav: () => nav, tracts: () => tractRes }
 </script>
 </body>
 </html>
