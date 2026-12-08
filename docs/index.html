@@ -78,6 +78,12 @@
   .show label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
   .show input { margin: 0; }
   .pct { color: var(--muted); }
+  details.sec { font-size: inherit; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 5px; }
+  details.sec > summary { font-size: 12.5px; color: var(--ink); }
+  details.sec > summary small { color: var(--muted); }
+  .secb { padding: 2px 0 4px; }
+  .grp { font-size: 11px; color: var(--muted); margin: 10px 0 -4px; letter-spacing: .04em; }
+  .card { padding: 6px 10px; margin-top: 6px; }
   .warn { font-size: 12px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 4px 8px; margin-top: 6px; color: #92400e; }
   .n { color: var(--muted); font-size: 12px; margin-top: 4px; }
   .sect small { opacity: .8; }
@@ -251,7 +257,10 @@ const atlasById = Object.fromEntries(dict.atlases.map(a => [a.id, a]))
 for (const a of dict.atlases) a.byId = Object.fromEntries(a.parcels.map(p => [p.id, p]))
 const useEn = (o, keys) => { if (EN) for (const k of keys) if (o[k + '_en'] != null) o[k] = o[k + '_en'] }
 for (const a of dict.atlases) useEn(a, ['name', 'short', 'note', 'citation', 'license'])
-for (const t of dict.terms) for (const d of t.defs) { d.key = d.label; useEn(d, ['label', 'note', 'source']) }
+for (const t of dict.terms) {
+  for (const d of t.defs) { d.key = d.label; useEn(d, ['label', 'note', 'source']) }
+  t.defs.sort((x, y) => (x.kind === 'sphere') - (y.kind === 'sphere'))        // 先图谱分区定义，再文献坐标
+}
 
 // 图谱和模板不随网页分发：打开时直接从官方源（TemplateFlow / CBIG）读取
 async function get(url) {
@@ -769,7 +778,18 @@ seg('#tractsw', v => { tractOn = v === 'on'; applyView(view, lastFocus); updateT
 const go = v => { nav.push(v); renderDetail(); $('#scroll').scrollTop = 0 }
 const back = () => { nav.pop(); renderDetail() }
 const lk = (text, v) => el('a', { class: 'lk', href: '#', onclick: e => { e.preventDefault(); e.stopPropagation(); go(typeof v === 'function' ? v() : v) } }, text)
-const sect = (box, t, hint) => box.append(el('div', { class: 'sect' }, t, hint ? el('small', {}, ' ' + hint) : null))
+// 可折叠的小节：默认只显示标题和一句摘要，点开看详细；展开 / 收起的状态记在浏览器里
+let openSec = {}
+try { openSec = JSON.parse(localStorage.getItem('bd.open') || '{}') } catch {}
+function sect(box, title, hint, key, defOpen = false) {
+  const body = el('div', { class: 'secb' }), note = el('small', {}, hint ? ' ' + hint : '')
+  const d = el('details', { class: 'sec' }, el('summary', {}, title, note), body)
+  d.open = openSec[key] ?? defOpen
+  d.addEventListener('toggle', () => { openSec[key] = d.open; try { localStorage.setItem('bd.open', JSON.stringify(openSec)) } catch {} })
+  box.append(d)
+  body.note = t => { note.textContent = ' ' + t }
+  return body
+}
 const kv = rows => el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, v))))
 const parcelView = (a, p) => ({ type: 'parcel', atlas: a.id, id: p.id })
 const atlasView = a => ({ type: 'group', title: a.name, sub: L(`${a.parcels.length} 个分区 · ${a.citation}`, `${a.parcels.length} parcels · ${a.citation}`), atlas: a.id, ids: a.parcels.map(p => p.id), all: true })
@@ -850,24 +870,27 @@ async function profiles(box, a, p, mm) {
   let bp = a?.id === 'Brainnetome' ? p : null, via = null
   if (!bp) {
     const h = (await lookup(mm, ['Brainnetome']))[0]
-    if (!h?.p) { sect(slot, L('行为域 / 范式类别', 'Behavioral domains / paradigm classes')); slot.append(el('div', { class: 'n' }, L('这个位置 5 mm 内没有 Brainnetome 分区，查不到画像。', 'No Brainnetome region within 5 mm of this location, so no profile is available.'))); return }
+    if (!h?.p) { sect(slot, L('行为域 / 范式类别', 'Behavioral domains / paradigm classes'), null, 'bd').append(el('div', { class: 'n' }, L('这个位置 5 mm 内没有 Brainnetome 分区，查不到画像。', 'No Brainnetome region within 5 mm of this location, so no profile is available.'))); return }
     bp = h.p
     via = el('div', { class: 'n' }, L('按该位置所在的 Brainnetome 分区 ', 'Taken from the Brainnetome region at this location, '), lk(bp.name, parcelView(atlasById.Brainnetome, bp)),
       h.dist ? L(`（最近，${h.dist.toFixed(1)} mm）`, ` (nearest, ${h.dist.toFixed(1)} mm)`) : '', L(' 给出', ''))
   }
   const pretty = { bd: s => s.split('.').join(' › '), pc: s => s.replace(/_/g, ' ') }
   const hint = EN ? { bd: 'mental functions studied', pc: 'task types used' } : { bd: '研究的心理功能类别', pc: '实验用的任务类型' }
+  const bodies = []
   for (const k of ['bd', 'pc']) {
     if (!show[k]) continue
-    sect(slot, SHOW[k] + L('（BrainMap）', ' (BrainMap)'), hint[k])
+    const sb = sect(slot, SHOW[k] + L('（BrainMap）', ' (BrainMap)'), hint[k], k)
+    bodies.push(sb)
     const all = await profile(k), d = all?.[String(bp.id)]
-    if (!all) { slot.append(el('div', { class: 'n' }, L('读取 Brainnetome 网站的数据失败。', 'Could not load the data from the Brainnetome website.'))); continue }
+    if (!all) { sb.append(el('div', { class: 'n' }, L('读取 Brainnetome 网站的数据失败。', 'Could not load the data from the Brainnetome website.'))); continue }
     const es = Object.entries(d ?? {}).sort((x, y) => y[1] - x[1])
-    slot.append(es.length ? el('div', { class: 'tags' }, es.map(([n, val]) => el('span', { class: 'tag' }, pretty[k](n), el('small', {}, ' ' + (+val).toFixed(2)))))
+    sb.note(es.length ? es.slice(0, 2).map(e => pretty[k](e[0]).split(' › ').pop()).join(L('、', ', ')) + (es.length > 2 ? L(` 等 ${es.length} 项`, ` +${es.length - 2}`) : '') : L('无显著类别', 'none significant'))
+    sb.append(es.length ? el('div', { class: 'tags' }, es.map(([n, val]) => el('span', { class: 'tag' }, pretty[k](n), el('small', {}, ' ' + (+val).toFixed(2)))))
       : el('div', { class: 'n' }, L('没有达到显著（FDR < 0.05）的类别。', 'No category reaches significance (FDR < 0.05).')))
   }
-  if (via) slot.append(via)
-  slot.append(el('div', { class: 'n' }, L('只列出在该区显著（FDR < 0.05）的类别，数值越大关联越强；来源：Brainnetome Atlas（Fan et al. 2016）。', 'Only categories significant for this region (FDR < 0.05) are listed; larger values mean stronger association. Source: Brainnetome Atlas (Fan et al. 2016).')))
+  for (const sb of bodies) if (via) sb.append(via.cloneNode(true))
+  for (const sb of bodies) sb.append(el('div', { class: 'n' }, L('只列出在该区显著（FDR < 0.05）的类别，数值越大关联越强；来源：Brainnetome Atlas（Fan et al. 2016）。', 'Only categories significant for this region (FDR < 0.05) are listed; larger values mean stronger association. Source: Brainnetome Atlas (Fan et al. 2016).')))
 }
 
 const VIEWS = {
@@ -880,10 +903,10 @@ const VIEWS = {
     if (space === 'tal') rows.push([L('换算成 MNI', 'Converted to MNI'), L(`(${fmt(mm)}) — Lancaster 2007 变换，有几毫米误差`, `(${fmt(mm)}) — Lancaster 2007 transform, accurate to a few mm`)])
     rows.push([L('到皮层表面', 'To cortical surface'), L(`${near.dist.toFixed(1)} mm（最近顶点在${HEMI_NAME[near.hemi]}半球）`, `${near.dist.toFixed(1)} mm (nearest vertex in the ${HEMI_NAME[near.hemi]} hemisphere)`) + (near.dist > 8 ? L('，位置较深，3D 里皮层已设为半透明', '; deep location, so the cortex is shown as glass in 3D') : '')])
     box.append(kv(rows))
-    sect(box, L('在各图谱里属于', 'In each atlas'), L('点名称查看该分区', 'click a name to open the parcel'))
+    const sb = sect(box, L('在各图谱里属于', 'In each atlas'), L('点名称查看该分区', 'click a name to open the parcel'), 'coordAt', true)
     const hits = await lookup(mm)
     if (show.net) await cole()
-    box.append(kv(hits.map(h => {
+    sb.append(kv(hits.filter(h => h.p).map(h => {
       if (!h.p) return [h.atlas.short, L('5 mm 内没有分区', 'no parcel within 5 mm')]
       const cell = [h.dist === 0 ? null : L('不在分区内；最近：', 'outside any parcel; nearest: '), lk(h.p.name, parcelView(h.atlas, h.p)), h.dist === 0 ? null : L(`（${h.dist.toFixed(1)} mm）`, ` (${h.dist.toFixed(1)} mm)`)]
       if (show.net && h.atlas.net_url && coleArr) {
@@ -911,8 +934,8 @@ const VIEWS = {
     ]))
     if (show.sets) {
       const ts = [...(termsOf[a.id + ':' + p.id] ?? [])]
-      sect(box, L('所属母集', 'Parent sets'), L('包含这个分区的术语和图谱', 'terms and atlases that contain this parcel'))
-      box.append(el('div', { class: 'chips' },
+      sect(box, L('所属母集', 'Parent sets'), ts.slice(0, 2).map(t => t.name).join(L('、', ', ')) + (ts.length > 2 ? L(` 等 ${ts.length} 个`, ` +${ts.length - 2}`) : ''), 'sets')
+        .append(el('div', { class: 'chips' },
         ts.map(t => lk(t.name, { type: 'term', term: t, hemi: p.hemi ?? null,
           def: Math.max(0, t.defs.findIndex(d => d.atlas === a.id && d.ids?.includes(p.id))) })),
         p.sect ? lk(p.sect + L('（Glasser 22 区组）', ' (Glasser section)'), { type: 'group', title: p.sect, atlas: a.id,
@@ -921,11 +944,11 @@ const VIEWS = {
         lk(a.short + L(' 全部分区', ': all parcels'), atlasView(a))))
     }
     if (show.net) {
-      sect(box, L('所属网络', 'Networks'))
-      if (!p.yeo && !a.net_url) box.append(el('div', { class: 'n' }, L('皮层下结构，没有皮层网络归属。', 'Subcortical structure; no cortical network assignment.')))
-      if (p.yeo) box.append(el('div', { class: 'n' }, L('Yeo 7 网络（按表面顶点重叠）：', 'Yeo 7 networks (by surface-vertex overlap): '), yeoLine(p.yeo)))
+      const sb = sect(box, L('所属网络', 'Networks'), p.yeo ? `${dict.networks.yeo7[p.yeo[0][0]]} ${p.yeo[0][1]}%` : '', 'net')
+      if (!p.yeo && !a.net_url) sb.append(el('div', { class: 'n' }, L('皮层下结构，没有皮层网络归属。', 'Subcortical structure; no cortical network assignment.')))
+      if (p.yeo) sb.append(el('div', { class: 'n' }, L('Yeo 7 网络（按表面顶点重叠）：', 'Yeo 7 networks (by surface-vertex overlap): '), yeoLine(p.yeo)))
       if (a.net_url) {
-        const line = el('div', { class: 'n' }, L('Cole-Anticevic 12 网络：…', 'Cole-Anticevic 12 networks: …')); box.append(line)
+        const line = el('div', { class: 'n' }, L('Cole-Anticevic 12 网络：…', 'Cole-Anticevic 12 networks: …')); sb.append(line)
         const c = await cole(), n = c?.[coleIdx(p.id)]
         line.replaceChildren(L('Cole-Anticevic 12 网络：', 'Cole-Anticevic 12 networks: '), n ? lk(dict.networks.cole12[n], () => coleView(n)) : L('读取失败', 'failed to load'))
       }
@@ -933,8 +956,8 @@ const VIEWS = {
     if (show.at) {
       const slot = el('div'); box.append(slot)
       const hits = (await lookup(p.c)).filter(h => h.atlas.id !== a.id && h.p)
-      sect(slot, L('同一位置在其他图谱里', 'Same location in other atlases'), L(`取分区内一点 (${fmt(p.c)})`, `at a point inside the parcel (${fmt(p.c)})`))
-      slot.append(kv(hits.map(h => [h.atlas.short, [lk(h.p.name, parcelView(h.atlas, h.p)), h.dist ? L(`（最近，${h.dist.toFixed(1)} mm）`, ` (nearest, ${h.dist.toFixed(1)} mm)`) : null]])))
+      sect(slot, L('同一位置在其他图谱里', 'Same location in other atlases'), L(`${hits.length} 个图谱`, `${hits.length} atlases`), 'at')
+        .append(kv(hits.map(h => [h.atlas.short, [lk(h.p.name, parcelView(h.atlas, h.p)), h.dist ? L(`（最近，${h.dist.toFixed(1)} mm）`, ` (nearest, ${h.dist.toFixed(1)} mm)`) : null]])))
     }
     await profiles(box, a, p, p.c)
   },
@@ -947,8 +970,8 @@ const VIEWS = {
     if (v.all && a.note) box.append(el('div', { class: 'n' }, a.note))
     if (v.cole) box.append(el('div', { class: 'chips', style: 'margin-top:8px' }, Object.entries(dict.networks.cole12).map(([n, name]) =>
       el('button', { class: 'chip' + (+n === v.cole ? ' on' : ''), onclick: () => { nav[nav.length - 1] = coleView(+n); renderDetail() } }, name))))
-    sect(box, L(`${v.ids.length} 个分区`, `${v.ids.length} parcels`), L('点名称查看', 'click a name to open'))
-    box.append(el('div', { class: 'plist', style: 'max-height:none' }, v.ids.map(i =>
+    sect(box, L(`${v.ids.length} 个分区`, `${v.ids.length} parcels`), L('点名称查看', 'click a name to open'), 'group', true)
+      .append(el('div', { class: 'plist', style: 'max-height:none' }, v.ids.map(i =>
       el('button', { onclick: () => go(parcelView(a, a.byId[i])) }, a.byId[i].name))))
   },
 
@@ -963,8 +986,12 @@ const VIEWS = {
     if (v.weak) box.append(el('div', { class: 'warn' }, L(`“${v.weak}” 单独出现，不一定指这个分区。想确认可以写全，例如 `, `“${v.weak}” on its own may not mean this parcel. To be specific, write it out, e.g. `),
       [t.name, ...t.aliases].filter(n => n !== v.weak).slice(0, 2).flatMap((n, i) => [i ? L('、', ', ') : null,
         el('button', { class: 'eg', onclick: () => { $('#q').value = n; run() } }, n)]), L('。', '.')))
-    if (t.defs.length > 1) box.append(el('div', { class: 'sect' }, L(`${t.defs.length} 种定义，点击切换`, `${t.defs.length} definitions, click to switch`)))
+    if (t.defs.length > 1) box.append(el('div', { class: 'sect' }, L(`${t.defs.length} 种定义，点击查看详细`, `${t.defs.length} definitions, click one for details`)))
+    const mixed = t.defs.some(d => d.kind === 'sphere') && t.defs.some(d => d.kind !== 'sphere')
     t.defs.forEach((d, n) => {
+      if (mixed && (n === 0 || (d.kind === 'sphere') !== (t.defs[n - 1].kind === 'sphere'))) {
+        box.append(el('div', { class: 'grp' }, d.kind === 'sphere' ? L('文献坐标', 'Published coordinates') : L('图谱分区', 'Atlas parcels')))
+      }
       let title, sub = [], extra = null
       if (d.kind === 'sphere') {
         title = L(`${d.label || '坐标球'} (${fmt(d.center)})，半径 ${d.radius} mm`, `${d.label || 'Sphere'} (${fmt(d.center)}), radius ${d.radius} mm`)
@@ -978,13 +1005,12 @@ const VIEWS = {
         if (a.note) sub.push(L('图谱说明：', 'Atlas note: ') + a.note)
         extra = el('details', { onclick: e => e.stopPropagation() }, el('summary', {}, L('包含的分区（点名称查看网络、行为域）', 'Parcels included (click a name for networks and behavioral domains)')),
           el('div', { class: 'plist' }, ps.map(p => el('button', { onclick: () => go(parcelView(a, p)) }, p.name))))
-        if (n === v.def) extra.open = ps.length <= 12
       }
       if (d.note) sub.push(d.note)
       if (d.source) sub.push(L('出处：', 'Source: ') + d.source)
       box.append(el('div', { class: 'card' + (n === v.def ? ' on' : ''), onclick: () => { v.def = n; renderDetail() } },
         el('div', { class: 't' }, el('span', { class: 'badge ' + d.type }, TYPE_NAME[d.type]), el('span', {}, title)),
-        sub.map(s => el('div', { class: 'n' }, s)), extra))
+        n === v.def ? [...sub.map(s => el('div', { class: 'n' }, s)), extra] :sub.slice(0, d.kind === 'sphere' ? 0 : 1).map(s => el('div', { class: 'n' }, s))))
     })
     if (d.kind === 'sphere') { await profiles(box, null, null, d.center); return }
     if (show.net) {
@@ -993,7 +1019,8 @@ const VIEWS = {
       let tot = 0
       for (const i of idsFor(d, hemi)) { const p = a.byId[i]; for (const [k, pct] of p.yeo ?? []) { w[k] = (w[k] ?? 0) + pct * p.nvert; tot += pct * p.nvert } }
       const mix = Object.entries(w).map(([k, x]) => [k, Math.round(100 * x / tot)]).filter(e => e[1] >= 5).sort((x, y) => y[1] - x[1])
-      if (mix.length) { sect(box, L('网络构成', 'Network composition'), L('Yeo 7 网络，按表面顶点加权', 'Yeo 7 networks, weighted by surface vertices')); box.append(el('div', { class: 'n' }, yeoLine(mix))) }
+      if (mix.length) sect(box, L('网络构成', 'Network composition'), `${dict.networks.yeo7[mix[0][0]]} ${mix[0][1]}%`, 'mix')
+        .append(el('div', { class: 'n' }, L('Yeo 7 网络，按表面顶点加权：', 'Yeo 7 networks, weighted by surface vertices: '), yeoLine(mix)))
     }
   },
 }

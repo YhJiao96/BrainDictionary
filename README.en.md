@@ -1,0 +1,126 @@
+# BrainDict
+
+[中文](README.md) | English
+
+While reading a paper, paste a passage, a brain-region name or a coordinate, and see where it is on a 3D brain and on slices.
+At its core is a **dictionary of terms**: anatomical names and abbreviations → sets of atlas parcels or coordinate spheres. Every definition can produce a mask.
+
+Use it online: <https://yhjiao96.github.io/BrainDict/?lang=en> (add `&q=left%20DLPFC` to open it with text already filled in)
+
+The interface is available in Chinese and English. Use the 中文 / EN switch in the left panel; by default it follows the browser language, and `?lang=en` forces English.
+
+## Chrome extension
+
+Select text on any web page → right-click "View in BrainDict" (or press Alt+B) → the viewer opens in the side panel.
+
+Installation (not on the Chrome Web Store yet, so it has to be loaded by hand):
+
+1. Download this repository (Code → Download ZIP and unzip, or `git clone`).
+2. Open `chrome://extensions` in Chrome and turn on "Developer mode" in the top-right corner.
+3. Click "Load unpacked" and choose the [extension](extension) folder of the repository.
+
+Notes:
+
+- The extension only adds a context-menu entry and a side panel; it injects nothing into web pages. The side panel embeds the online viewer (compact layout), so the extension follows the website's updates automatically.
+- The selected text is passed to the side panel locally in the browser. It is not put into a URL and is not uploaded.
+- The first time it opens, about 11 MB of templates are downloaded; selecting new text afterwards does not reload the 3D view.
+- For local PDFs (`file://`), turn on "Allow access to file URLs" in the extension's details. The keyboard shortcut cannot read the selection in Chrome's built-in PDF viewer; use the context menu there.
+- The website uses the same compact layout in narrow windows (width < 760 px) or with `?compact=1`.
+
+## Running locally
+
+```bash
+python3 -m http.server 8765 --bind 127.0.0.1 --directory docs   # then open http://localhost:8765
+```
+
+Python (numpy, nibabel, scipy) is only needed to change the dictionary or export masks:
+
+```bash
+python3 scripts/braindict.py fetch     # download templates and atlases to data/raw/ (about 13 MB, not committed)
+python3 scripts/braindict.py build     # regenerate docs/data/dictionary.json
+python3 scripts/braindict.py tracts    # build the decimated docs/data/tracts.bin from the HCP-1065 tract atlas
+python3 scripts/braindict.py export "DLPFC" --hemi L   # export one NIfTI mask per definition to masks/
+```
+
+## Data and licences
+
+The repository contains only two pieces of third-party data: the HCP-MMP surface label file (redistributed under the HCP Open Access terms, see [docs/data/atlas/README.md](docs/data/atlas/README.md)) and the decimated tracts described below. No other atlas or template is committed. When the page opens, the browser reads them directly from their official sources: the templates, Harvard-Oxford and the thalamic nuclei come from TemplateFlow, the other atlases from their own public repositories (see the table below). Projecting labels onto the surface and building 3D meshes of subcortical structures are done in the browser.
+Text parsing also happens locally; pasted text is not uploaded. `docs/vendor/niivue.js` is NiiVue 0.69.0 (BSD-2-Clause).
+The page cannot load if these sources are unavailable.
+
+`docs/data/tracts.bin` is a decimated version of the [HCP-1065 population-averaged tract atlas](https://brain.labsolver.org/hcp_trk_atlas.html)
+(Yeh 2022, Nat Commun): at most 300 streamlines per bundle (900 for the corpus callosum), resampled to 24 points, for illustration only.
+The original atlas is released under CC BY-SA 4.0 and this derived file keeps the same licence. The original data come from the Human Connectome Project
+(WU-Minn Consortium, PIs: David Van Essen and Kamil Ugurbil; 1U54MH091657).
+
+## What you can look up
+
+- **Coordinates**: which parcel the point belongs to in each atlas, and which network that parcel belongs to.
+- **Parcels**: networks (Yeo 7 networks as the percentage of overlapping surface vertices; Cole-Anticevic 12 networks as well for HCP-MMP),
+  the terms and atlases that contain the parcel (parent sets), and the parcels at the same location in other atlases. These are all links, and you can step back level by level after following one.
+- **Behavioral domains / paradigm classes**: the two ways the BrainMap database classifies experiments — the mental function studied (e.g. Cognition › Memory › Working)
+  and the type of task used (e.g. n-back). The data are the significant results the Brainnetome atlas reports for each of its parcels; parcels of other atlases and coordinates
+  are mapped to Brainnetome parcels by location.
+- **Tract panel** (can be switched on and off): draws the streamlines connected to the current region and lists the bundles they belong to and the main connected regions.
+  The relation between cortical parcels and bundles is checked against the tract-to-region probability table of Yeh 2022 (`docs/data/tract_regions.json`, CC BY-SA 4.0):
+  the percentages are population probabilities, i.e. the share of the 1065 HCP subjects in whom the bundle reaches that HCP-MMP parcel; values below 10% are not shown.
+  For a connected region, the percentage is the smaller of the probabilities at the two ends. Bundles missing from the table (corpus callosum, corticopontine tracts, cerebellar tracts and others) and subcortical connected regions are still inferred from where the streamlines end.
+  Connected regions are named by HCP-MMP parcel, with the Brodmann area, the anatomical name and the common term (abbreviation) added.
+  Clicking a connected region shows only the streamlines between it and the current selection, with the two regions filled in blue and red; double-clicking jumps to it. The streamlines are a decimated illustration, and the percentages do not measure connection strength.
+- In the left panel, most sections start collapsed with a one-line summary; click a heading to expand it (the page remembers what you opened). The "Show" checkboxes decide which kinds of information are listed.
+- When a term has several definitions, atlas-parcel definitions are listed first and published coordinates after them; only the selected definition shows its notes and parcel list.
+
+## Common space
+
+| Used for | Standard |
+|---|---|
+| Volumes, coordinates, subcortex | MNI152NLin6Asym, 1 mm |
+| Cortical surface | fs_LR 32k midthickness |
+
+## Structure of the dictionary
+
+- **Atlas-parcel layer** (generated automatically): every parcel of every atlas, with hemisphere, centroid, volume and number of surface vertices.
+- **Term layer** ([terms.toml](terms.toml), maintained by hand): a term can have several parallel definitions, each marked with a type:
+  - `exact` — the atlas parcel is the term itself
+  - `approx` — an approximate extent, with a note
+  - `sphere` — a sphere around a published coordinate, with its source
+
+Names that come with an atlas become terms automatically. To add a term, add an entry to `terms.toml` and run `build` again;
+the build fails if a regular expression matches no parcel.
+
+## Atlases included
+
+| Atlas | Content | Volume | Surface | Source |
+|---|---|---|---|---|
+| Harvard-Oxford cortical | 48 gyri × left/right | native | projected from the volume | TemplateFlow |
+| Harvard-Oxford subcortical | thalamus, basal ganglia, hippocampus, etc. | native | 3D mesh | TemplateFlow |
+| Schaefer 2018 | 400 parcels, 7 networks | MNI version | native fs_LR | TemplateFlow / CBIG |
+| HCP-MMP 1.0 (Glasser) | 180 areas × left/right, e.g. 8Av, 9-46d, p32 | approximate version (DSI Studio atlas library) | native fs_LR | public mirror (official source: BALSA); network assignment from ColeAnticevicNetPartition |
+| Brainnetome (Fan 2016) | 210 cortical + 36 subcortical parcels, e.g. A9/46d, rHipp; with behavioral domains / paradigm classes | DSI Studio atlas library | native fs_LR (CHCP repository) | atlas.brainnetome.org |
+| Brodmann | BA1–48 (12–16, 31 and 33 are missing; 13, 31 and 33 are approximated with HCP-MMP / Julich-Brain / the insula) | MRIcron template | projected from the volume | MRIcron repository |
+| Julich-Brain 3.1 | cytoarchitectonic atlas, 200 areas × left/right: hippocampal subfields (CA1–3, DG, subiculum), amygdala and thalamic nuclei, substantia nigra, red nucleus, STN, basal forebrain, etc. | MNI2009c | cortical areas projected from the volume, the rest as 3D meshes | EBRAINS public storage (CC BY-NC-SA) |
+| Cerebellum (Diedrichsen 2009, SUIT) | 28 lobules + 6 deep nuclei | native | 3D mesh | TemplateFlow (CC BY) |
+| Melbourne subcortex (Tian 2020, S4) | 54 subregions: hippocampal head / body / tail, thalamus, striatum, amygdala, pallidum, nucleus accumbens shell / core | native | 3D mesh | authors' repository |
+| Thalamic nuclei (Najdenovska 2018) | 7 nuclear groups × left/right | MNI2009c | 3D mesh | TemplateFlow |
+
+Forms recognised directly in text: anatomical names and abbreviations (mPFC, sgACC), Brodmann areas (BA46, Brodmann area 46, area 46),
+HCP-MMP area names (8Av, area 46, 8A = 8Av + 8Ad), subcortical subregions (NAc shell, pulvinar, THA-VPm).
+Very short parcel names (e.g. PF, H, A46) are also listed when they appear on their own, but with a "?" and a hint that they may not be the parcel you mean;
+bare numbers (e.g. 46) are matched this way only when the input is very short, so numbers inside a passage are not taken as parcels.
+Common spelling variants are recognised: dorsolateral / dorso-lateral / dorsal lateral, pre-frontal, orbito-frontal, and plurals such as cortices, gyri and nuclei.
+
+## Known issues
+
+- The coordinates from Fox et al. 2012 were checked against Table 1 of the paper (PMC4120275); the 10 mm radius of the DLPFC spheres was chosen by this project for display and is not the ROI size of the paper.
+- Talairach → MNI uses the inverse of the icbm_other2tal matrix of Lancaster 2007; the matrix was checked against the script on brainmap.org. The conversion itself has an error of a few millimetres.
+- The Harvard-Oxford name table in TemplateFlow lacks the 44 names that contain commas or parentheses. The script fills them in following the FSL order,
+  and the order was checked one by one against the 52 names the table does have.
+- The volume and surface versions of Schaefer come from different sources with different naming versions (same numbering); the current CBIG names are used throughout.
+  Sampling the surface vertices directly into the volume version gives about 81% label agreement.
+- The volume version of HCP-MMP is an approximation projected onto the ICBM152 template and does not correspond exactly to the surface version.
+- The tract atlas contains only the major deep bundles (a few sampled streamlines each); short cortico-cortical association fibres are not included. Subcortical connected regions, and bundles missing from the probability table, are counted by the nearest parcel within 4 mm of the far end of each streamline, which is only a rough indication.
+- The Cole-Anticevic network partition and the Brainnetome atlas have non-commercial licences; the page only reads them online when they are used.
+- The Brodmann atlas is an approximate parcellation on a single template brain; the thalamic nuclei atlas was originally in MNI152NLin2009cAsym space, with an offset of about 1–2 mm.
+- The 22 sections of HCP-MMP are taken from a public table (HCP-MMP1_UniqueRegionList.csv); the assignment of a few areas may differ slightly from the supplementary material of Glasser 2016. The 13 areas of the DLPFC section were checked.
+- Coordinate detection mistakes numbers such as `n = 24, 12, 3` for a coordinate; abbreviations (e.g. SN) can also be ambiguous.
+- The English interface text and this README were translated from Chinese and have not been proofread by a native speaker.
