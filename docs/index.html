@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>BrainDict — 脑区 / 坐标定位</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1f2328; --muted: #6b7280; --line: #e3e1dc;
+    --accent: #c2410c; --exact: #15803d; --approx: #b45309; --sphere: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.5 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; color: var(--ink);
+         background: var(--bg); display: grid; grid-template-columns: 400px 1fr; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column;
+          min-height: 0; height: 100vh; }
+  header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  textarea { width: 100%; height: 92px; resize: vertical; padding: 8px 10px; border: 1px solid var(--line);
+             border-radius: 6px; font: inherit; }
+  textarea:focus { outline: 2px solid #fdba74; border-color: transparent; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .row label { color: var(--muted); font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer;
+                border-right: 1px solid var(--line); color: var(--ink); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  footer { border-top: 1px solid var(--line); padding: 8px 16px; font-size: 11px; color: var(--muted); }
+  footer a { color: inherit; }
+  #scroll { overflow-y: auto; flex: 1; padding: 10px 16px 24px; }
+  .sect { font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 2px 10px; cursor: pointer;
+          font: inherit; font-size: 13px; color: var(--ink); }
+  .chip.on { border-color: var(--accent); background: #fff7ed; color: var(--accent); }
+  .chip small { color: var(--muted); }
+  h2 { font-size: 15px; margin: 14px 0 2px; }
+  .aka { color: var(--muted); font-size: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; cursor: pointer;
+          background: #fff; }
+  .card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .card .t { display: flex; gap: 6px; align-items: baseline; }
+  .badge { font-size: 11px; padding: 0 6px; border-radius: 4px; color: #fff; white-space: nowrap; }
+  .badge.exact { background: var(--exact); } .badge.approx { background: var(--approx); }
+  .badge.sphere { background: var(--sphere); } .badge.coord { background: var(--ink); }
+  .card .n { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  details { margin-top: 4px; font-size: 12px; }
+  details summary { cursor: pointer; color: var(--muted); }
+  .plist { max-height: 180px; overflow-y: auto; margin-top: 4px; }
+  .plist button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 1px 4px;
+                  font: 12px ui-monospace, Menlo, monospace; cursor: pointer; color: var(--ink); }
+  .plist button:hover { background: #f3f4f6; }
+  table.kv { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 6px; }
+  table.kv td { padding: 2px 4px; vertical-align: top; border-top: 1px solid var(--line); }
+  table.kv td:first-child { color: var(--muted); white-space: nowrap; width: 1%; }
+  .empty { color: var(--muted); margin-top: 16px; }
+  .eg { color: var(--accent); cursor: pointer; text-decoration: underline; background: none; border: 0; padding: 0;
+        font: inherit; }
+  main { display: grid; grid-template-rows: 1fr 300px; min-width: 0; height: 100vh; }
+  .view { position: relative; min-height: 0; background: #fff; }
+  .view + .view { border-top: 1px solid var(--line); background: #000; }
+  canvas { width: 100%; height: 100%; display: block; outline: none; }
+  .tools { position: absolute; top: 10px; left: 12px; display: flex; gap: 8px; align-items: center; z-index: 2; }
+  .tools .seg button { padding: 3px 8px; }
+  .hud { position: absolute; right: 12px; bottom: 8px; font-size: 12px; color: var(--muted); z-index: 2;
+         background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 4px; }
+  .view + .view .hud { background: rgba(0,0,0,.6); color: #e5e7eb; top: 8px; bottom: auto; left: 12px; right: auto; }
+  #busy { position: absolute; top: 44px; left: 12px; z-index: 3; font-size: 12px; background: #fff7ed; color: var(--accent);
+          border: 1px solid #fdba74; border-radius: 4px; padding: 1px 8px; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255,255,255,.9);
+             z-index: 5; color: var(--muted); }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>BrainDict</h1>
+    <textarea id="q" placeholder="粘贴文献里的一段话、脑区名或坐标。例如：left DLPFC (-38, 44, 26) and the sgACC"></textarea>
+    <div class="row">
+      <label>文中坐标</label>
+      <div class="seg" id="space"><button data-v="mni" class="on">MNI</button><button data-v="tal">Talairach</button></div>
+      <label>半球</label>
+      <div class="seg" id="hemi"><button data-v="auto" class="on">按文中</button><button data-v="L">左</button><button data-v="R">右</button><button data-v="B">双侧</button></div>
+    </div>
+  </header>
+  <div id="scroll">
+    <div id="found"></div>
+    <div id="detail"></div>
+  </div>
+  <footer>数据打开时从官方源在线读取，不随本页分发：MNI152NLin6Asym 与 fs_LR 模板、Harvard-Oxford 图谱来自
+    <a href="https://www.templateflow.org" target="_blank" rel="noopener">TemplateFlow</a>；Schaefer 2018 来自
+    <a href="https://github.com/ThomasYeoLab/CBIG" target="_blank" rel="noopener">CBIG</a>。显示用
+    <a href="https://github.com/niivue/niivue" target="_blank" rel="noopener">NiiVue</a>。近似范围仅供阅读定位参考。</footer>
+</aside>
+<main>
+  <div class="view">
+    <div id="loading">正在加载模板和词典…</div>
+    <div class="tools">
+      <div class="seg" id="views">
+        <button data-v="auto" class="on">自动</button><button data-v="latL">左外侧</button><button data-v="medL">左内侧</button>
+        <button data-v="latR">右外侧</button><button data-v="medR">右内侧</button><button data-v="top">顶</button><button data-v="front">前</button>
+      </div>
+      <div class="seg" id="xray"><button data-v="auto" class="on">皮层：自动</button><button data-v="solid">实心</button><button data-v="glass">半透明</button></div>
+    </div>
+    <div id="busy" hidden></div>
+    <div class="hud" id="hud3d">fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放</div>
+    <canvas id="gl3d"></canvas>
+  </div>
+  <div class="view">
+    <div class="hud" id="hud2d">MNI152NLin6Asym 1 mm · 点击切片查看该点所属分区</div>
+    <canvas id="gl2d"></canvas>
+  </div>
+</main>
+
+<script type="module">
+import { Niivue, NVMesh, SLICE_TYPE, SHOW_RENDER } from './vendor/niivue.js'
+
+const $ = s => document.querySelector(s)
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v)
+    else e.setAttribute(k, v)
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k)
+  return e
+}
+const fmt = v => v.map(x => Math.round(x * 10) / 10).join(', ')
+const HEMI_NAME = { L: '左', R: '右' }
+const TYPE_NAME = { exact: '精确', approx: '近似', sphere: '坐标球', coord: '坐标' }
+const RED = [214, 64, 32, 255]
+
+window.addEventListener('unhandledrejection', e => {
+  const m = '出错：' + (e.reason?.message ?? e.reason) + '。数据从 TemplateFlow / CBIG 在线读取，请检查网络后刷新。'
+  const l = $('#loading'); if (l) l.textContent = m; else { $('#busy').textContent = m; $('#busy').hidden = false }
+})
+
+// ───────────── 数据 ─────────────
+const dict = await (await fetch('data/dictionary.json')).json()
+const [NX, NY, NZ] = dict.space.shape
+const AFF = dict.space.affine                       // 1 mm 对角仿射：mm = vox + 平移
+const ORG = [AFF[0][3], AFF[1][3], AFF[2][3]]
+const NV = dict.space.nvert_hemi
+const atlasById = Object.fromEntries(dict.atlases.map(a => [a.id, a]))
+for (const a of dict.atlases) a.byId = Object.fromEntries(a.parcels.map(p => [p.id, p]))
+
+// 图谱和模板不随网页分发：打开时直接从官方源（TemplateFlow / CBIG）读取
+async function get(url) {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(`下载失败（${r.status}）：${url}`)
+  return r
+}
+async function gunzip(url) {
+  const s = (await get(url)).body.pipeThrough(new DecompressionStream('gzip'))
+  return new Response(s).arrayBuffer()
+}
+// 读 NIfTI-1 标签体积（与模板同网格）→ Uint16Array
+async function readLabelNifti(url) {
+  const buf = await gunzip(url), dv = new DataView(buf)
+  const dim = [1, 2, 3].map(i => dv.getInt16(40 + 2 * i, true))
+  if (dv.getInt32(0, true) !== 348 || dim[0] !== NX || dim[1] !== NY || dim[2] !== NZ) throw new Error('图谱网格与模板不一致：' + url)
+  const type = dv.getInt16(70, true), off = dv.getFloat32(108, true), n = NX * NY * NZ
+  const raw = buf.slice(off, off + n * (type === 2 ? 1 : 2))
+  if (type === 2) return Uint16Array.from(new Uint8Array(raw))
+  if (type === 4 || type === 512) return new Uint16Array(raw)
+  throw new Error('不支持的数据类型 ' + type)
+}
+// 读 CIFTI-2 dlabel（fs_LR 32k 全顶点，左半球在前）→ Uint16Array
+async function readDlabel(url) {
+  const buf = await (await get(url)).arrayBuffer(), dv = new DataView(buf)
+  const off = Number(dv.getBigInt64(168, true)), n = Number(dv.getBigInt64(16 + 8 * 6, true))
+  if (dv.getInt32(0, true) !== 540 || dv.getInt16(12, true) !== 16 || n !== 2 * NV) throw new Error('表面标签文件格式不符：' + url)
+  return Uint16Array.from(new Float32Array(buf.slice(off, off + 4 * n)))
+}
+// 把体积标签采样到表面顶点：取最近的有标签体素（≤ 3 mm）
+function projectToSurface(lab, a) {
+  const out = new Uint16Array(2 * NV), R = 3
+  ;['L', 'R'].forEach((h, hi) => {
+    const p = cortex[h].pts
+    for (let v = 0; v < NV; v++) {
+      const [ci, cj, ck] = vox([p[3 * v], p[3 * v + 1], p[3 * v + 2]])
+      let best = 0, bd = R * R + 1
+      for (let k = ck - R; k <= ck + R && bd > 0; k++) for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
+        if (!inside(i, j, k)) continue
+        const d = (i - ci) ** 2 + (j - cj) ** 2 + (k - ck) ** 2
+        if (d >= bd) continue
+        const l = lab[i + j * NX + k * NX * NY]
+        if (a.byId[l]) { bd = d; best = l }
+      }
+      out[hi * NV + v] = best
+    }
+  })
+  return out
+}
+const volCache = {}, surfCache = {}, meshCache = {}
+const busy = msg => { const e = $('#busy'); e.textContent = msg ?? ''; e.hidden = !msg }
+function labelVol(id) {
+  if (!volCache[id]) { busy(`正在读取图谱 ${id}…`); volCache[id] = readLabelNifti(atlasById[id].vol_url).finally(() => busy()) }
+  return volCache[id]
+}
+const labelSurf = id => surfCache[id] ??= atlasById[id].surf_url
+  ? readDlabel(atlasById[id].surf_url) : labelVol(id).then(l => projectToSurface(l, atlasById[id]))
+
+// 把某个分区的体素边界做成平滑网格（皮层下结构在 3D 里显示用）
+function parcelMesh(lab, id, rgba) {
+  let lo = [NX, NY, NZ], hi = [0, 0, 0]
+  for (let k = 0, n = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++, n++) if (lab[n] === id) {
+    lo = [Math.min(lo[0], i), Math.min(lo[1], j), Math.min(lo[2], k)]; hi = [Math.max(hi[0], i), Math.max(hi[1], j), Math.max(hi[2], k)]
+  }
+  const at = (i, j, k) => inside(i, j, k) && lab[i + j * NX + k * NX * NY] === id
+  const vid = new Map(), pts = [], tris = []
+  const vert = (i, j, k) => {                      // 体素角点（i,j,k 为角点格坐标）
+    const key = i + (NX + 1) * (j + (NY + 1) * k)
+    let v = vid.get(key)
+    if (v === undefined) { v = pts.length / 3; vid.set(key, v); pts.push(i - 0.5 + ORG[0], j - 0.5 + ORG[1], k - 0.5 + ORG[2]) }
+    return v
+  }
+  const quad = (a, b, c, d) => tris.push(a, b, c, a, c, d)
+  for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) {
+    if (!at(i, j, k)) continue
+    const c = (a, b, cc) => vert(i + a, j + b, k + cc)
+    if (!at(i + 1, j, k)) quad(c(1, 0, 0), c(1, 1, 0), c(1, 1, 1), c(1, 0, 1))
+    if (!at(i - 1, j, k)) quad(c(0, 0, 0), c(0, 0, 1), c(0, 1, 1), c(0, 1, 0))
+    if (!at(i, j + 1, k)) quad(c(0, 1, 0), c(0, 1, 1), c(1, 1, 1), c(1, 1, 0))
+    if (!at(i, j - 1, k)) quad(c(0, 0, 0), c(1, 0, 0), c(1, 0, 1), c(0, 0, 1))
+    if (!at(i, j, k + 1)) quad(c(0, 0, 1), c(1, 0, 1), c(1, 1, 1), c(0, 1, 1))
+    if (!at(i, j, k - 1)) quad(c(0, 0, 0), c(0, 1, 0), c(1, 1, 0), c(1, 0, 0))
+  }
+  // Taubin 平滑：去掉体素台阶，又不让结构缩小
+  const nv = pts.length / 3, nb = Array.from({ length: nv }, () => new Set())
+  for (let t = 0; t < tris.length; t += 3) for (let e = 0; e < 3; e++) {
+    const a = tris[t + e], b = tris[t + (e + 1) % 3]; nb[a].add(b); nb[b].add(a)
+  }
+  const adj = nb.map(s => [...s])
+  let P = Float32Array.from(pts), Q = new Float32Array(P.length)
+  for (let it = 0; it < 20; it++) {
+    const f = it % 2 ? -0.53 : 0.5
+    for (let v = 0; v < nv; v++) for (let d = 0; d < 3; d++) {
+      let m = 0; for (const u of adj[v]) m += P[3 * u + d]
+      Q[3 * v + d] = P[3 * v + d] + f * (m / adj[v].length - P[3 * v + d])
+    }
+    ;[P, Q] = [Q, P]
+  }
+  return new NVMesh(P, new Uint32Array(tris), 'parcel' + id, new Uint8Array(rgba), 1, true, nv3.gl)
+}
+const vox = mm => mm.map((v, i) => Math.round(v - ORG[i]))
+const inside = (i, j, k) => i >= 0 && j >= 0 && k >= 0 && i < NX && j < NY && k < NZ
+
+// ───────────── 查看器 ─────────────
+const nv3 = new Niivue({ backColor: [1, 1, 1, 1], show3Dcrosshair: false, isOrientCube: true, dragMode: 0 })
+await nv3.attachToCanvas($('#gl3d'))
+const GRAY = [232, 230, 225, 255]
+$('#loading').textContent = '正在从 TemplateFlow 读取 fs_LR 表面…'
+await nv3.loadMeshes(['L', 'R'].map(h => ({
+  url: dict.sources.surf[h], rgba255: GRAY,
+  layers: [{ url: `data/zeros_${h}.shape.gii`, colormap: 'red', cal_min: 0.5, cal_max: 1, opacity: 1 }],
+})))
+const cortex = { L: nv3.meshes[0], R: nv3.meshes[1] }
+for (const m of Object.values(cortex)) {
+  const l = m.layers[0]
+  Object.assign(l, { cal_min: 0.5, cal_max: 1, global_min: 0, global_max: 1, colorbarVisible: false })
+  l.values = new Float32Array(NV)
+}
+nv3.opts.isColorbar = false
+
+const nv2 = new Niivue({
+  backColor: [0, 0, 0, 1], multiplanarShowRender: SHOW_RENDER.NEVER, multiplanarLayout: 3 /* ROW */,
+  crosshairColor: [0.2, 0.9, 0.4, 0.9], crosshairWidth: 1, dragMode: 0, isColorbar: false,
+})
+await nv2.attachToCanvas($('#gl2d'))
+$('#loading').textContent = '正在从 TemplateFlow 读取 MNI 模板（约 11 MB，首次较慢）…'
+await nv2.loadVolumes([
+  { url: dict.sources.t1 },
+  { url: 'data/blank.nii.gz', colormap: 'red', cal_min: 0.5, cal_max: 1, opacity: 0.6 },
+])
+nv2.setSliceType(SLICE_TYPE.MULTIPLANAR)
+const maskVol = nv2.volumes[1]
+Object.assign(maskVol, { cal_min: 0.5, cal_max: 1 })
+nv2.onLocationChange = msg => { if (msg?.mm) describePoint([...msg.mm].slice(0, 3)).then(t => { $('#hud2d').textContent = t }) }
+$('#loading').remove()
+
+// ───────────── 画 mask ─────────────
+let extras = []            // 3D 里临时加的网格（皮层下结构、坐标点、坐标球）
+function sphereMesh(c, r, rgba, name) {
+  const nLat = 14, nLon = 24, pts = [], tris = []
+  for (let a = 0; a <= nLat; a++) for (let b = 0; b < nLon; b++) {
+    const th = Math.PI * a / nLat, ph = 2 * Math.PI * b / nLon
+    pts.push(c[0] + r * Math.sin(th) * Math.cos(ph), c[1] + r * Math.sin(th) * Math.sin(ph), c[2] + r * Math.cos(th))
+  }
+  for (let a = 0; a < nLat; a++) for (let b = 0; b < nLon; b++) {
+    const p = a * nLon + b, q = a * nLon + (b + 1) % nLon
+    tris.push(p, p + nLon, q, q, p + nLon, q + nLon)
+  }
+  return new NVMesh(new Float32Array(pts), new Uint32Array(tris), name, new Uint8Array(rgba), rgba[3] / 255, true, nv3.gl)
+}
+function clearExtras() { for (const m of extras) nv3.removeMesh(m); extras = [] }
+
+let view = 'auto', glass = 'auto'
+function applyView(v, focus) {
+  // focus = { x: 平均 x, absx: 平均 |x|, deep: 是否在皮层下 }
+  if (v === 'auto') {
+    if (!focus) v = 'latL'
+    else if (focus.deep) v = focus.x < -4 ? 'latL' : focus.x > 4 ? 'latR' : 'front'
+    else if (focus.absx < 16) v = focus.x <= 0 || focus.both ? 'medL' : 'medR'
+    else if (focus.both) v = 'top'
+    else v = focus.x < 0 ? 'latL' : 'latR'
+  }
+  const medial = v.startsWith('med')
+  cortex.L.visible = !(medial && v === 'medR')
+  cortex.R.visible = !(medial && v === 'medL')
+  const az = { latL: 90, medR: 90, latR: 270, medL: 270, top: 180, front: 180 }[v]
+  const elv = v === 'top' ? 90 : 8
+  nv3.setRenderAzimuthElevation(az, elv)
+  const see = glass === 'glass' || (glass === 'auto' && focus?.deep)
+  for (const m of Object.values(cortex)) m.opacity = see ? 0.22 : 1
+  nv3.updateGLVolume()
+}
+
+async function draw(sel) {
+  // sel: {kind:'parcels', atlas, ids:[…]} | {kind:'sphere', center, radius} | {kind:'coord', mni} | null
+  current = sel
+  const img = maskVol.img
+  img.fill(0)
+  const surf = { L: cortex.L.layers[0].values, R: cortex.R.layers[0].values }
+  surf.L.fill(0); surf.R.fill(0)
+  clearExtras()
+  let focus = null, goto = null
+
+  if (sel?.kind === 'parcels') {
+    const a = atlasById[sel.atlas], ids = new Set(sel.ids)
+    const lab = await labelVol(a.id)
+    for (let i = 0; i < lab.length; i++) if (ids.has(lab[i])) img[i] = 1
+    const ps = sel.ids.map(i => a.byId[i])
+    const w = ps.reduce((s, p) => s + p.vol, 0)
+    const cx = ps.reduce((s, p) => s + p.centroid[0] * p.vol, 0) / w
+    const ax = ps.reduce((s, p) => s + Math.abs(p.centroid[0]) * p.vol, 0) / w
+    const both = ps.some(p => p.hemi === 'L') && ps.some(p => p.hemi === 'R')
+    focus = { x: cx, absx: ax, deep: a.kind === 'subcortical', both }
+    const big = ps.reduce((m, p) => p.vol > m.vol ? p : m)
+    goto = both ? ps.filter(p => p.hemi === 'L').reduce((m, p) => p.vol > m.vol ? p : m).c : big.c
+    if (a.surf_method) {
+      const sl = await labelSurf(a.id)
+      for (let v = 0; v < NV; v++) { if (ids.has(sl[v])) surf.L[v] = 1; if (ids.has(sl[NV + v])) surf.R[v] = 1 }
+    }
+    if (a.kind === 'subcortical') for (const p of ps) {
+      const m = parcelMesh(lab, p.id, RED)
+      nv3.addMesh(m); extras.push(m)
+    }
+  } else if (sel?.kind === 'sphere' || sel?.kind === 'coord') {
+    const c = sel.kind === 'sphere' ? sel.center : sel.mni
+    const r = sel.kind === 'sphere' ? sel.radius : 2
+    const [ci, cj, ck] = vox(c), R = Math.ceil(r)
+    for (let k = ck - R; k <= ck + R; k++) for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
+      if (!inside(i, j, k)) continue
+      const d2 = (i + ORG[0] - c[0]) ** 2 + (j + ORG[1] - c[1]) ** 2 + (k + ORG[2] - c[2]) ** 2
+      if (d2 <= r * r) img[i + j * NX + k * NX * NY] = 1
+    }
+    const near = nearestVertex(c)
+    if (sel.kind === 'sphere') {
+      for (const h of ['L', 'R']) {
+        const p = cortex[h].pts
+        for (let v = 0; v < NV; v++) {
+          if ((p[3 * v] - c[0]) ** 2 + (p[3 * v + 1] - c[1]) ** 2 + (p[3 * v + 2] - c[2]) ** 2 <= r * r) surf[h][v] = 1
+        }
+      }
+      extras.push(sphereMesh(c, 2.5, RED, 'center'))
+    } else {
+      extras.push(sphereMesh(c, 3, RED, 'coord'))
+    }
+    for (const m of extras) nv3.addMesh(m)
+    focus = { x: c[0], absx: Math.abs(c[0]), deep: near.dist > 8 }
+    goto = c
+  }
+
+  for (const m of Object.values(cortex)) m.updateMesh(nv3.gl)
+  applyView(view, focus)
+  lastFocus = focus
+  if (goto) nv2.scene.crosshairPos = nv2.mm2frac(goto)
+  nv2.updateGLVolume()
+  nv3.drawScene()
+}
+let current = null, lastFocus = null
+
+function nearestVertex(c) {
+  let best = { dist: Infinity }
+  for (const h of ['L', 'R']) {
+    const p = cortex[h].pts
+    for (let v = 0; v < NV; v++) {
+      const d = (p[3 * v] - c[0]) ** 2 + (p[3 * v + 1] - c[1]) ** 2 + (p[3 * v + 2] - c[2]) ** 2
+      if (d < best.dist) best = { dist: d, hemi: h, v }
+    }
+  }
+  best.dist = Math.sqrt(best.dist)
+  return best
+}
+
+// 某个 MNI 点在各图谱里属于哪个分区；不在任何分区内时找 5 mm 内最近的
+async function lookup(mm) {
+  const [ci, cj, ck] = vox(mm), out = []
+  for (const a of dict.atlases) {
+    const lab = await labelVol(a.id)
+    let hit = null
+    if (inside(ci, cj, ck)) {
+      const v = lab[ci + cj * NX + ck * NX * NY]
+      if (a.byId[v]) hit = { p: a.byId[v], dist: 0 }
+    }
+    if (!hit) {
+      let bd = 26
+      for (let k = ck - 5; k <= ck + 5; k++) for (let j = cj - 5; j <= cj + 5; j++) for (let i = ci - 5; i <= ci + 5; i++) {
+        if (!inside(i, j, k)) continue
+        const v = lab[i + j * NX + k * NX * NY]
+        if (!a.byId[v]) continue
+        const d = (i - ci) ** 2 + (j - cj) ** 2 + (k - ck) ** 2
+        if (d < bd) { bd = d; hit = { p: a.byId[v], dist: Math.sqrt(d) } }
+      }
+    }
+    out.push({ atlas: a, ...(hit ?? { p: null }) })
+  }
+  return out
+}
+async function describePoint(mm) {
+  const hits = (await lookup(mm)).filter(h => h.p && h.dist === 0).map(h => h.p.name)
+  return `MNI (${fmt(mm)})` + (hits.length ? ' · ' + hits.join(' · ') : ' · 不在已收录的分区内')
+}
+
+// ───────────── 文本解析 ─────────────
+// Talairach → MNI：Lancaster et al. 2007 的 icbm_other → tal 矩阵求逆
+const ICBM2TAL = [[0.9357, 0.0029, -0.0072, -1.0423], [-0.0065, 0.9396, -0.0726, -1.3940], [0.0103, 0.0752, 0.8967, 3.6475]]
+function tal2mni(t) {
+  const m = ICBM2TAL, b = t.map((v, i) => v - m[i][3])
+  const [a, bb, c, d, e, f, g, h, i] = [m[0][0], m[0][1], m[0][2], m[1][0], m[1][1], m[1][2], m[2][0], m[2][1], m[2][2]]
+  const det = a * (e * i - f * h) - bb * (d * i - f * g) + c * (d * h - e * g)
+  const inv = [[e * i - f * h, c * h - bb * i, bb * f - c * e], [f * g - d * i, a * i - c * g, c * d - a * f], [d * h - e * g, bb * g - a * h, a * e - bb * d]]
+  return inv.map(r => (r[0] * b[0] + r[1] * b[1] + r[2] * b[2]) / det)
+}
+
+const NUM = '(-?\\d{1,3}(?:\\.\\d+)?)'
+const COORD_RES = [
+  new RegExp(`x\\s*=\\s*${NUM}\\s*[,;]?\\s*y\\s*=\\s*${NUM}\\s*[,;]?\\s*z\\s*=\\s*${NUM}`, 'gi'),
+  new RegExp(`(?<![\\d.-]|\\d\\s*[,;]\\s*)${NUM}\\s*[,;]\\s*${NUM}\\s*[,;]\\s*${NUM}(?![\\d.]|\\s*[,;]\\s*-?\\d)`, 'g'),
+  new RegExp(`[\\[(]\\s*${NUM}\\s+${NUM}\\s+${NUM}\\s*[\\])]`, 'g'),
+]
+const plausible = ([x, y, z]) => Math.abs(x) <= 90 && y >= -126 && y <= 90 && z >= -72 && z <= 108
+
+const aliasIndex = []
+for (const t of dict.terms) for (const a of new Set([t.name, ...t.aliases])) {
+  const ascii = /^[\x00-\x7f]+$/.test(a)
+  const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]?").replace(/\s+/g, '[\\s-]+')
+  const body = ascii ? `(?<![A-Za-z0-9])${esc}(?:e?s)?(?![A-Za-z0-9])` : esc
+  aliasIndex.push({ term: t, alias: a, re: new RegExp(body, a.length <= 4 && ascii ? 'g' : 'gi') })
+}
+aliasIndex.sort((a, b) => b.alias.length - a.alias.length)
+const HEMI_BEFORE = /(left|right|bilateral|lh|rh|\bl\.?|\br\.?|左侧?|右侧?|双侧)[\s-]*$/i
+
+function parse(text) {
+  const s = text.replace(/[−–—](?=\s*\d)/g, '-')
+  const items = [], used = []
+  const free = (a, b) => !used.some(([x, y]) => a < y && b > x)
+  for (const re of COORD_RES) for (const m of s.matchAll(re)) {
+    const xyz = m.slice(1, 4).map(Number)
+    if (!plausible(xyz) || !free(m.index, m.index + m[0].length)) continue
+    used.push([m.index, m.index + m[0].length])
+    items.push({ kind: 'coord', pos: m.index, raw: xyz })
+  }
+  for (const { term, alias, re } of aliasIndex) for (const m of s.matchAll(re)) {
+    if (!free(m.index, m.index + m[0].length)) continue
+    used.push([m.index, m.index + m[0].length])
+    const h = HEMI_BEFORE.exec(s.slice(Math.max(0, m.index - 12), m.index))?.[1]?.toLowerCase()
+    const hemi = !h ? null : /^(left|lh|l\.?|左)/.test(h) ? 'L' : /^(right|rh|r\.?|右)/.test(h) ? 'R' : 'B'
+    items.push({ kind: 'term', pos: m.index, term, hemi, text: m[0] })
+  }
+  items.sort((a, b) => a.pos - b.pos)
+  // 同一术语、同一半球只留第一次出现
+  const seen = new Set()
+  return items.filter(it => {
+    const key = it.kind === 'coord' ? 'c' + it.raw : it.term.id + (it.hemi ?? '')
+    return seen.has(key) ? false : seen.add(key)
+  })
+}
+
+// 没有任何匹配时：按名称模糊查术语和图谱分区
+function fuzzy(q) {
+  q = q.trim().toLowerCase()
+  if (!q || q.length > 60) return { terms: [], parcels: [] }
+  const terms = dict.terms.filter(t => [t.name, ...t.aliases].some(a => a.toLowerCase().includes(q))).slice(0, 12)
+  const parcels = []
+  for (const a of dict.atlases) for (const p of a.parcels) if (p.name.toLowerCase().includes(q)) parcels.push({ a, p })
+  return { terms, parcels: parcels.slice(0, 40) }
+}
+
+// ───────────── 界面 ─────────────
+let space = 'mni', hemiMode = 'auto', items = [], active = -1, activeDef = 0
+const hemiOf = it => hemiMode === 'auto' ? (it.hemi ?? 'B') : hemiMode
+const idsFor = (d, hemi) => d.ids.filter(i => { const p = atlasById[d.atlas].byId[i]; return hemi === 'B' || !p.hemi || p.hemi === hemi })
+
+function seg(id, cb) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return
+    for (const x of $(id).children) x.classList.toggle('on', x === b)
+    cb(b.dataset.v)
+  })
+}
+seg('#space', v => { space = v; run(false) })
+seg('#hemi', v => { hemiMode = v; renderDetail() })
+seg('#views', v => { view = v; applyView(v, lastFocus); nv3.drawScene() })
+seg('#xray', v => { glass = v; applyView(view, lastFocus); nv3.drawScene() })
+
+function run(resetActive = true) {
+  const text = $('#q').value
+  items = parse(text)
+  for (const it of items) if (it.kind === 'coord') it.mni = space === 'tal' ? tal2mni(it.raw) : it.raw
+  if (resetActive || active >= items.length) { active = items.length ? 0 : -1; activeDef = 0 }
+  const box = $('#found'); box.replaceChildren()
+  if (!text.trim()) {
+    box.append(el('div', { class: 'empty' }, '试试：',
+      ...['left DLPFC', 'sgACC', 'hippocampus', '(-38, 44, 26)', 'default mode network'].flatMap(s =>
+        [el('button', { class: 'eg', onclick: () => { $('#q').value = s; run() } }, s), ' · ']).slice(0, -1)))
+  } else if (items.length) {
+    box.append(el('div', { class: 'sect' }, `在文中找到 ${items.length} 处`))
+    box.append(el('div', { class: 'chips' }, items.map((it, i) =>
+      el('button', { class: 'chip' + (i === active ? ' on' : ''), onclick: () => { active = i; activeDef = 0; run(false) } },
+        it.kind === 'coord' ? `(${fmt(it.raw)})` : it.text,
+        it.kind === 'term' && it.hemi ? el('small', {}, ' ' + ({ L: '左', R: '右', B: '双侧' })[it.hemi]) : null))))
+  } else {
+    const f = fuzzy(text)
+    if (!f.terms.length && !f.parcels.length) box.append(el('div', { class: 'empty' }, '没有识别出坐标，词典里也没有匹配的名称。'))
+    if (f.terms.length) {
+      box.append(el('div', { class: 'sect' }, '名称相近的术语'))
+      box.append(el('div', { class: 'chips' }, f.terms.map(t =>
+        el('button', { class: 'chip', onclick: () => { $('#q').value = t.name; run() } }, t.name))))
+    }
+    if (f.parcels.length) {
+      box.append(el('div', { class: 'sect' }, '名称相近的图谱分区'))
+      box.append(el('div', { class: 'plist', style: 'max-height:none' }, f.parcels.map(({ a, p }) =>
+        el('button', { onclick: () => showParcel(a, p) }, `${p.name}  ·  ${a.id}`))))
+    }
+  }
+  renderDetail()
+}
+
+function showParcel(a, p) {
+  draw({ kind: 'parcels', atlas: a.id, ids: [p.id] })
+  $('#hud3d').textContent = `${p.name} · ${a.name}`
+}
+
+async function renderDetail() {
+  const box = $('#detail'); box.replaceChildren()
+  const it = items[active]
+  if (!it) { draw(null); $('#hud3d').textContent = 'fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放'; return }
+
+  if (it.kind === 'coord') {
+    const mm = it.mni, near = nearestVertex(mm)
+    draw({ kind: 'coord', mni: mm })
+    $('#hud3d').textContent = `MNI (${fmt(mm)})`
+    box.append(el('h2', {}, `坐标 (${fmt(it.raw)})`))
+    const rows = []
+    if (space === 'tal') rows.push(['换算成 MNI', `(${fmt(mm)}) — Lancaster 2007 变换，有几毫米误差`])
+    rows.push(['到皮层表面', `${near.dist.toFixed(1)} mm（最近顶点在${HEMI_NAME[near.hemi]}半球）` + (near.dist > 8 ? '，位置较深，3D 里皮层已设为半透明' : '')])
+    for (const h of await lookup(mm)) {
+      rows.push([h.atlas.id, !h.p ? '5 mm 内没有分区' : h.dist === 0 ? h.p.name : `不在分区内；最近：${h.p.name}（${h.dist.toFixed(1)} mm）`])
+    }
+    box.append(el('table', { class: 'kv' }, rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, v)))))
+    return
+  }
+
+  const t = it.term, hemi = hemiOf(it)
+  box.append(el('h2', {}, t.name, hemi !== 'B' ? `（${HEMI_NAME[hemi]}侧）` : ''))
+  if (t.aliases.length) box.append(el('div', { class: 'aka' }, '又作：' + t.aliases.join('、')))
+  if (t.defs.length > 1) box.append(el('div', { class: 'sect' }, `${t.defs.length} 种定义，点击切换`))
+  if (activeDef >= t.defs.length) activeDef = 0
+  t.defs.forEach((d, n) => {
+    let title, sub = [], extra = null
+    if (d.kind === 'sphere') {
+      title = `${d.label || '坐标球'} (${fmt(d.center)})，半径 ${d.radius} mm`
+      if (hemi !== 'B' && d.hemi && d.hemi !== hemi) sub.push(`注意：这个坐标在${HEMI_NAME[d.hemi]}侧`)
+    } else {
+      const a = atlasById[d.atlas], ids = idsFor(d, hemi), ps = ids.map(i => a.byId[i])
+      title = (d.label ? d.label + ' · ' : '') + a.name
+      sub.push(`${ps.length} 个分区，${(ps.reduce((s, p) => s + p.vol, 0) / 1000).toFixed(1)} cm³` +
+        (a.surf_method === 'projected' ? ' · 表面显示为体积投影' : ''))
+      extra = el('details', { onclick: e => e.stopPropagation() }, el('summary', {}, '包含的分区'),
+        el('div', { class: 'plist' }, ps.map(p => el('button', { onclick: () => showParcel(a, p) }, p.name))))
+    }
+    if (d.note) sub.push(d.note)
+    if (d.source) sub.push('出处：' + d.source)
+    box.append(el('div', { class: 'card' + (n === activeDef ? ' on' : ''), onclick: () => { activeDef = n; renderDetail() } },
+      el('div', { class: 't' }, el('span', { class: 'badge ' + d.type }, TYPE_NAME[d.type]), el('span', {}, title)),
+      sub.map(s => el('div', { class: 'n' }, s)), extra))
+  })
+  const d = t.defs[activeDef]
+  draw(d.kind === 'sphere' ? d : { kind: 'parcels', atlas: d.atlas, ids: idsFor(d, hemi) })
+  $('#hud3d').textContent = `${t.name} · ${TYPE_NAME[d.type]}`
+}
+
+let timer
+$('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 250) })
+const init = new URLSearchParams(location.search).get('q')
+if (init) $('#q').value = init
+run()
+window.braindict = { dict, nv3, nv2, parse, draw, tal2mni, lookup }
+</script>
+</body>
+</html>

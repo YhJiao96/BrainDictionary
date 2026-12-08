@@ -1,0 +1,609 @@
+# BrainDict 术语层（人工维护）
+#
+# 每个 [[term]]：
+#   name     规范名称
+#   aliases  缩写 / 同义词 / 中文名（匹配时不区分大小写）
+#   [[term.def]] 一个术语可以有多个并列定义，不强行合成一个：
+#     atlas + match   用正则匹配该图谱的分区名（HOCPAL / HOSPA 匹配去掉 Left/Right 后的名称；
+#                     Schaefer400 匹配完整名称）。匹配不到任何分区时 build 会报错。
+#     sphere + radius 以 MNI 坐标为球心的球（mm）
+#     type            exact = 图谱分区即该术语；approx = 近似范围；sphere = 文献坐标球
+#     note / source   说明与出处
+#
+# 坐标球的半径（10 mm）除特别注明外是本项目为显示设定的，不是原文的 ROI 大小。
+
+# ───────────── 前额叶 ─────────────
+[[term]]
+name = "Dorsolateral prefrontal cortex"
+aliases = ["DLPFC", "dlPFC", "dorsolateral PFC", "dorsolateral prefrontal", "背外侧前额叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Middle Frontal Gyrus$']
+  type = "approx"
+  note = "额中回包含 DLPFC，但范围更大（后部含 FEF / 前运动区）"
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_Cont_PFCl_']
+  type = "approx"
+  note = "控制网络的外侧前额叶分区"
+  [[term.def]]
+  label = "基于疗效的优化靶点"
+  sphere = [-38, 44, 26]
+  radius = 10
+  type = "sphere"
+  note = "由疗效差异种子图得到的最优点"
+  source = "Fox et al. 2012, Biol Psychiatry, Table 1"
+  [[term.def]]
+  label = "sgACC 负相关峰值"
+  sphere = [-44, 38, 34]
+  radius = 10
+  type = "sphere"
+  note = "与膝下扣带种子点功能连接负相关最强处"
+  source = "Fox et al. 2012, Biol Psychiatry, Table 1"
+  [[term.def]]
+  label = "F3 电极位置"
+  sphere = [-37, 26, 49]
+  radius = 10
+  type = "sphere"
+  note = "Herwig 2003 的 EEG F3 位点"
+  source = "Fox et al. 2012, Biol Psychiatry, Table 1"
+  [[term.def]]
+  label = "BA9 中心"
+  sphere = [-36, 39, 43]
+  radius = 10
+  type = "sphere"
+  source = "Fox et al. 2012, Biol Psychiatry, Table 1"
+  [[term.def]]
+  label = "BA46 中心"
+  sphere = [-44, 40, 29]
+  radius = 10
+  type = "sphere"
+  source = "Fox et al. 2012, Biol Psychiatry, Table 1"
+  [[term.def]]
+  label = "5 cm 法平均位置"
+  sphere = [-41, 16, 54]
+  radius = 10
+  type = "sphere"
+  source = "Fox et al. 2012, Biol Psychiatry, Table 1"
+
+[[term]]
+name = "Ventrolateral prefrontal cortex"
+aliases = ["VLPFC", "vlPFC", "ventrolateral PFC", "腹外侧前额叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Inferior Frontal Gyrus']
+  type = "approx"
+  note = "以额下回（三角部 + 岛盖部）近似，不含眶部"
+
+[[term]]
+name = "Inferior frontal gyrus"
+aliases = ["IFG", "额下回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Inferior Frontal Gyrus']
+  type = "exact"
+  note = "三角部 + 岛盖部（Harvard-Oxford 不单列眶部）"
+
+[[term]]
+name = "Broca's area"
+aliases = ["Broca area", "Brocas area", "布洛卡区"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Inferior Frontal Gyrus']
+  type = "approx"
+  note = "通常指左侧额下回三角部 + 岛盖部（BA44/45）"
+
+[[term]]
+name = "Superior frontal gyrus"
+aliases = ["SFG", "额上回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Superior Frontal Gyrus$']
+  type = "exact"
+
+[[term]]
+name = "Middle frontal gyrus"
+aliases = ["MFG", "额中回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Middle Frontal Gyrus$']
+  type = "exact"
+
+[[term]]
+name = "Dorsomedial prefrontal cortex"
+aliases = ["dmPFC", "DMPFC", "dorsomedial PFC", "背内侧前额叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Paracingulate Gyrus$']
+  type = "approx"
+  note = "仅以旁扣带回近似；额上回内侧面未包含"
+
+[[term]]
+name = "Ventromedial prefrontal cortex"
+aliases = ["vmPFC", "VMPFC", "ventromedial PFC", "腹内侧前额叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Frontal Medial Cortex$', '^Subcallosal Cortex$']
+  type = "approx"
+  note = "额内侧皮层 + 胼胝体下皮层"
+
+[[term]]
+name = "Orbitofrontal cortex"
+aliases = ["OFC", "orbital frontal cortex", "眶额皮层", "眶额叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Frontal Orbital Cortex$']
+  type = "exact"
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_Limbic_OFC_']
+  type = "approx"
+  note = "边缘网络的 OFC 分区"
+
+[[term]]
+name = "Frontal pole"
+aliases = ["frontopolar cortex", "FPC", "额极"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Frontal Pole$']
+  type = "exact"
+  note = "Harvard-Oxford 的额极范围很大，远超 BA10"
+
+[[term]]
+name = "Frontal eye field"
+aliases = ["FEF", "frontal eye fields", "额叶眼动区"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_DorsAttn_FEF_']
+  type = "approx"
+  note = "背侧注意网络的 FEF 分区"
+
+# ───────────── 运动 / 感觉 ─────────────
+[[term]]
+name = "Primary motor cortex"
+aliases = ["M1", "motor cortex", "初级运动皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Precentral Gyrus$']
+  type = "approx"
+  note = "中央前回，含 M1 和部分前运动皮层"
+
+[[term]]
+name = "Precentral gyrus"
+aliases = ["中央前回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Precentral Gyrus$']
+  type = "exact"
+
+[[term]]
+name = "Primary somatosensory cortex"
+aliases = ["S1", "somatosensory cortex", "初级体感皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Postcentral Gyrus$']
+  type = "approx"
+  note = "中央后回"
+
+[[term]]
+name = "Postcentral gyrus"
+aliases = ["中央后回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Postcentral Gyrus$']
+  type = "exact"
+
+[[term]]
+name = "Supplementary motor area"
+aliases = ["SMA", "supplementary motor cortex", "辅助运动区"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Juxtapositional Lobule Cortex']
+  type = "exact"
+  note = "Harvard-Oxford 中称 Juxtapositional Lobule Cortex；未区分 SMA 与 pre-SMA"
+
+# ───────────── 扣带 / 内侧面 ─────────────
+[[term]]
+name = "Anterior cingulate cortex"
+aliases = ["ACC", "anterior cingulate", "anterior cingulate gyrus", "前扣带回", "前扣带皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Cingulate Gyrus, anterior division$']
+  type = "exact"
+
+[[term]]
+name = "Dorsal anterior cingulate cortex"
+aliases = ["dACC", "dorsal ACC", "dorsal anterior cingulate", "背侧前扣带"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Cingulate Gyrus, anterior division$']
+  type = "approx"
+  note = "整个前扣带回，未单独切出背侧部分"
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_SalVentAttn_Med_']
+  type = "approx"
+  note = "突显网络内侧分区（含部分 SMA / 内侧额叶）"
+
+[[term]]
+name = "Subgenual anterior cingulate cortex"
+aliases = ["sgACC", "SGC", "subgenual cingulate", "subgenual ACC", "subgenual cingulate cortex", "subcallosal cingulate", "SCC", "BA25", "膝下前扣带"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Subcallosal Cortex$']
+  type = "approx"
+  note = "胼胝体下皮层，范围大于 BA25"
+  [[term.def]]
+  label = "sgACC 种子点"
+  sphere = [6, 16, -10]
+  radius = 10
+  type = "sphere"
+  note = "八个文献坐标的平均；10 mm 半径见 Fox et al. 2013, NeuroImage"
+  source = "Fox et al. 2012, Biol Psychiatry, Table 1"
+
+[[term]]
+name = "Posterior cingulate cortex"
+aliases = ["PCC", "posterior cingulate", "posterior cingulate gyrus", "后扣带回", "后扣带皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Cingulate Gyrus, posterior division$']
+  type = "exact"
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_Default_pCunPCC_']
+  type = "approx"
+  note = "默认网络的 PCC / 楔前叶分区"
+
+[[term]]
+name = "Precuneus"
+aliases = ["precuneous", "precuneus cortex", "楔前叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Precuneous Cortex$']
+  type = "exact"
+
+[[term]]
+name = "Insula"
+aliases = ["insular cortex", "岛叶", "脑岛"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Insular Cortex$']
+  type = "exact"
+
+[[term]]
+name = "Anterior insula"
+aliases = ["aINS", "anterior insular cortex", "前岛叶"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_SalVentAttn_FrOperIns_']
+  type = "approx"
+  note = "突显网络的额岛盖 / 前岛分区，含额岛盖"
+
+# ───────────── 顶叶 ─────────────
+[[term]]
+name = "Superior parietal lobule"
+aliases = ["SPL", "顶上小叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Superior Parietal Lobule$']
+  type = "exact"
+
+[[term]]
+name = "Inferior parietal lobule"
+aliases = ["IPL", "顶下小叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Supramarginal Gyrus', '^Angular Gyrus$']
+  type = "exact"
+  note = "缘上回 + 角回"
+
+[[term]]
+name = "Supramarginal gyrus"
+aliases = ["SMG", "缘上回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Supramarginal Gyrus']
+  type = "exact"
+
+[[term]]
+name = "Angular gyrus"
+aliases = ["AG", "角回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Angular Gyrus$']
+  type = "exact"
+
+[[term]]
+name = "Temporoparietal junction"
+aliases = ["TPJ", "temporo-parietal junction", "颞顶联合区"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Angular Gyrus$', '^Supramarginal Gyrus, posterior division$']
+  type = "approx"
+  note = "角回 + 缘上回后部；TPJ 没有公认的解剖边界"
+
+[[term]]
+name = "Intraparietal sulcus"
+aliases = ["IPS", "顶内沟"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_DorsAttn_Post_']
+  type = "approx"
+  note = "背侧注意网络后部分区，范围大于 IPS"
+
+# ───────────── 颞叶 ─────────────
+[[term]]
+name = "Superior temporal gyrus"
+aliases = ["STG", "颞上回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Superior Temporal Gyrus']
+  type = "exact"
+
+[[term]]
+name = "Middle temporal gyrus"
+aliases = ["MTG", "颞中回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Middle Temporal Gyrus']
+  type = "exact"
+
+[[term]]
+name = "Inferior temporal gyrus"
+aliases = ["ITG", "颞下回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Inferior Temporal Gyrus']
+  type = "exact"
+
+[[term]]
+name = "Temporal pole"
+aliases = ["TP", "颞极"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Temporal Pole$']
+  type = "exact"
+
+[[term]]
+name = "Primary auditory cortex"
+aliases = ["A1", "auditory cortex", "Heschl's gyrus", "Heschl gyrus", "初级听皮层", "颞横回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ["^Heschl's Gyrus"]
+  type = "approx"
+  note = "颞横回（Heschl 回）"
+
+[[term]]
+name = "Wernicke's area"
+aliases = ["Wernicke area", "Wernickes area", "韦尼克区"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Superior Temporal Gyrus, posterior division$', '^Planum Temporale$']
+  type = "approx"
+  note = "通常指左侧颞上回后部；边界没有统一定义"
+
+[[term]]
+name = "Fusiform gyrus"
+aliases = ["FG", "fusiform", "梭状回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['Fusiform']
+  type = "exact"
+  note = "颞叶梭状皮层（前 / 后）+ 颞枕梭状皮层 + 枕叶梭状回"
+
+[[term]]
+name = "Parahippocampal gyrus"
+aliases = ["PHG", "parahippocampal cortex", "海马旁回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Parahippocampal Gyrus']
+  type = "exact"
+
+# ───────────── 枕叶 ─────────────
+[[term]]
+name = "Primary visual cortex"
+aliases = ["V1", "striate cortex", "calcarine cortex", "初级视皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Intracalcarine Cortex$']
+  type = "approx"
+  note = "距状沟内皮层；V1 还延伸到枕极"
+
+[[term]]
+name = "Lateral occipital cortex"
+aliases = ["LOC", "lateral occipital complex", "外侧枕叶皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Lateral Occipital Cortex']
+  type = "approx"
+  note = "Harvard-Oxford 的外侧枕叶皮层范围远大于功能定义的 LOC"
+
+[[term]]
+name = "Cuneus"
+aliases = ["cuneal cortex", "楔叶"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Cuneal Cortex$']
+  type = "exact"
+
+[[term]]
+name = "Lingual gyrus"
+aliases = ["舌回"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Lingual Gyrus$']
+  type = "exact"
+
+# ───────────── 皮层下 ─────────────
+[[term]]
+name = "Hippocampus"
+aliases = ["HPC", "hippocampi", "hippocampal", "海马"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Hippocampus$']
+  type = "exact"
+
+[[term]]
+name = "Amygdala"
+aliases = ["AMY", "amygdalae", "amygdalar", "杏仁核"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Amygdala$']
+  type = "exact"
+
+[[term]]
+name = "Thalamus"
+aliases = ["thalamic", "丘脑"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Thalamus$']
+  type = "exact"
+
+[[term]]
+name = "Caudate"
+aliases = ["caudate nucleus", "尾状核"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Caudate$']
+  type = "exact"
+
+[[term]]
+name = "Putamen"
+aliases = ["壳核"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Putamen$']
+  type = "exact"
+
+[[term]]
+name = "Globus pallidus"
+aliases = ["pallidum", "GP", "苍白球"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Pallidum$']
+  type = "exact"
+  note = "未区分内侧部（GPi）和外侧部（GPe）"
+
+[[term]]
+name = "Nucleus accumbens"
+aliases = ["NAcc", "NAc", "accumbens", "伏隔核"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Accumbens$']
+  type = "exact"
+
+[[term]]
+name = "Ventral striatum"
+aliases = ["VS", "腹侧纹状体"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Accumbens$']
+  type = "approx"
+  note = "仅伏隔核；腹侧纹状体还包括尾状核和壳核的腹侧部分"
+
+[[term]]
+name = "Striatum"
+aliases = ["纹状体"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Caudate$', '^Putamen$', '^Accumbens$']
+  type = "exact"
+  note = "尾状核 + 壳核 + 伏隔核"
+
+[[term]]
+name = "Lentiform nucleus"
+aliases = ["lenticular nucleus", "豆状核"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Putamen$', '^Pallidum$']
+  type = "exact"
+  note = "壳核 + 苍白球"
+
+[[term]]
+name = "Basal ganglia"
+aliases = ["BG", "基底节", "基底神经节"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Caudate$', '^Putamen$', '^Pallidum$', '^Accumbens$']
+  type = "approx"
+  note = "不含丘脑底核和黑质（Harvard-Oxford 未收录）"
+
+[[term]]
+name = "Brainstem"
+aliases = ["brain stem", "脑干"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Brainstem$']
+  type = "exact"
+
+[[term]]
+name = "Lateral ventricle"
+aliases = ["lateral ventricles", "侧脑室"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Lateral Ventric']
+  type = "exact"
+
+# ───────────── 功能网络（Yeo 7 网络）─────────────
+[[term]]
+name = "Default mode network"
+aliases = ["DMN", "default network", "默认网络", "默认模式网络"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_Default_']
+  type = "exact"
+  source = "Yeo et al. 2011 七网络划分"
+
+[[term]]
+name = "Frontoparietal control network"
+aliases = ["FPN", "FPCN", "frontoparietal network", "central executive network", "CEN", "control network", "额顶网络", "额顶控制网络"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_Cont_']
+  type = "exact"
+  source = "Yeo et al. 2011 七网络划分"
+
+[[term]]
+name = "Salience / ventral attention network"
+aliases = ["salience network", "SN", "ventral attention network", "VAN", "突显网络", "腹侧注意网络"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_SalVentAttn_']
+  type = "exact"
+  source = "Yeo et al. 2011 七网络划分"
+
+[[term]]
+name = "Dorsal attention network"
+aliases = ["DAN", "背侧注意网络"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_DorsAttn_']
+  type = "exact"
+  source = "Yeo et al. 2011 七网络划分"
+
+[[term]]
+name = "Somatomotor network"
+aliases = ["SMN", "sensorimotor network", "躯体运动网络", "感觉运动网络"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_SomMot_']
+  type = "exact"
+  source = "Yeo et al. 2011 七网络划分"
+
+[[term]]
+name = "Visual network"
+aliases = ["VN", "视觉网络"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_Vis_']
+  type = "exact"
+  source = "Yeo et al. 2011 七网络划分"
+
+[[term]]
+name = "Limbic network"
+aliases = ["边缘网络"]
+  [[term.def]]
+  atlas = "Schaefer400"
+  match = ['_Limbic_']
+  type = "exact"
+  source = "Yeo et al. 2011 七网络划分"

@@ -1,0 +1,5 @@
+# 图谱和模板不入库：由 scripts/braindict.py fetch 下载
+data/raw/
+masks/
+__pycache__/
+.DS_Store
