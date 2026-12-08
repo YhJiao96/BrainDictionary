@@ -1437,7 +1437,7 @@ async function hilite(a, p) {
   $('#hud3d').textContent = L(`红：当前选区 · 蓝：${p.name}（${a.short}）· 两者之间 ${only.length} 条示意流线`, `red: selection · blue: ${p.name} (${a.short}) · ${only.length} sample streamlines between them`)
 }
 // 色块的不透明度：看一整束时半透明（让流线露出来），点中某个连接区时不透明（强调脑区）
-function patchOpacity(o) { for (const m of [...selPatch, ...hiExtras]) m.opacity = o }
+function patchOpacity(o) { for (const m of [...selPatch, ...hiExtras, ...extras]) m.opacity = o }      // extras：皮层下选区的红色网格
 // 图例里单击某个终点：只把它用黄色、不透明标出来（其余终点仍是半透明的蓝）；再点一次取消
 let pickKey = null, pickMeshes = []
 const YELLOW = [250, 204, 21, 255]
@@ -1461,7 +1461,11 @@ async function pickEnd(t) {
     nv2.scene.crosshairPos = nv2.mm2frac(t.p.c)          // 切片的十字线移到黄色区；右上角“回到目标”可以移回去
   }
   nv2.updateGLVolume(); nv2.drawScene()
-  renderLegend(); nv3.drawScene()
+  renderLegend()
+  // 点中时只留起点和这个终点之间的流线（限当前这一束）；取消后恢复
+  const R = tractRes, inB = x => bundleOnly == null || R.T.sb[x.s] === bundleOnly
+  const back = hiKey ? (R.by.get(hiKey) ?? []).filter(inB) : shownList()
+  await showFibers(R.T, pickKey ? (R.by.get(pickKey) ?? []).filter(inB) : back)
 }
 // 3D 图右侧的图例：红 = 起点（当前选区），蓝 = 终点；终点名称可以点进去看该分区的说明
 function renderLegend() {
