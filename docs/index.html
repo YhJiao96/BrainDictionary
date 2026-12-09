@@ -88,13 +88,17 @@
   #tractsw { border-color: var(--accent); box-shadow: 0 1px 3px #0002; }
   #tractsw button { font-weight: 600; color: var(--accent); padding: 4px 10px; }
   #tractsw button.on { background: var(--accent); color: #fff; }
-  #dispmenu { position: relative; font-size: 12px; }
-  #dispmenu summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 3px 9px; user-select: none; }
-  #dispmenu summary::-webkit-details-marker { display: none; }
-  #dispmenu summary::after { content: ' ▾'; color: var(--muted); }
-  #dispmenu[open] summary { background: var(--ink); color: #fff; }
-  #dispmenu .menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  .tools details { position: relative; font-size: 12px; }
+  .tools details summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 3px 9px; user-select: none; }
+  .tools details summary::-webkit-details-marker { display: none; }
+  .tools details summary::after { content: ' ▾'; color: var(--muted); }
+  .tools details[open] summary { background: var(--ink); color: #fff; }
+  .tools details .menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
                     background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-shadow: 0 4px 14px #0002; }
+  .menu .mi { border: 0; background: none; padding: 3px 6px; border-radius: 5px; font: inherit; font-size: 12px; color: var(--ink); cursor: pointer; white-space: nowrap; text-align: left; align-self: stretch; }
+  .menu .mi:hover { background: #fff7ed; color: var(--accent); }
+  #ctx3d { position: fixed; z-index: 20; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 4px 14px #0003; }
+  #ctx3d[hidden] { display: none; }
   #back3d { position: absolute; right: 12px; top: 46px; z-index: 3; font-size: 13px; padding: 5px 12px; box-shadow: 0 1px 3px #0003; }
   #back3d[hidden] { display: none; }
   body.compact #back3d { top: 64px; right: 6px; font-size: 12px; padding: 3px 9px; }
@@ -260,7 +264,12 @@
           <div class="seg" id="slicesw"><button data-v="off">切片：关</button><button data-v="on" class="on">开</button></div>
         </div>
       </details>
+      <details id="expmenu" title="把当前的脑图存成图片；在 3D 图上点右键也能打开这个菜单">
+        <summary>出图</summary>
+        <div class="menu"></div>
+      </details>
     </div>
+    <div id="ctx3d" class="menu" hidden></div>
     <div id="busy" hidden></div>
     <button id="back3d" class="backbtn" hidden></button>
     <div id="side3d"><div id="pickbox" hidden></div><div id="netbox" hidden></div><div id="legend3d" hidden></div></div>
@@ -325,6 +334,7 @@ if (EN) {
   set('#tractsw button', ['Tract tracing: off', 'On'])
   $('#tractsw').title = 'Draw the tracts connected to the current region and list where they go'
   $('#dispmenu summary').textContent = 'Display options'
+  $('#expmenu summary').textContent = 'Export image'; $('#expmenu').title = 'Save the current brain view as an image; right-clicking the 3D view opens the same menu'
   set('#loading', ['Loading templates and dictionary…'])
   set('#hud2d', ['MNI152NLin6Asym 1 mm · click a slice to see which parcels contain that point'])
   $('footer').innerHTML = `<details><summary>Data sources and licences</summary>Data are loaded at run time from their public sources and are not bundled with this page:
@@ -1117,7 +1127,69 @@ seg('#views', v => { view = v; applyView(v, lastFocus); nv3.drawScene() })
 seg('#xray', v => { glass = v; applyView(view, lastFocus); nv3.drawScene() })
 seg('#slicesw', v => { showSlices(v === 'on'); try { localStorage.setItem('bd.slices', v) } catch {} })
 seg('#modelsw', v => setModel(v === 'smooth'))
-addEventListener('click', e => { const m = $('#dispmenu'); if (m.open && !m.contains(e.target)) m.open = false })      // 点菜单外面就收起
+addEventListener('click', e => { for (const m of [$('#dispmenu'), $('#expmenu')]) if (m.open && !m.contains(e.target)) m.open = false })      // 点菜单外面就收起
+
+// ── 出图：把当前的 3D 图（可带切片和标题）存成 PNG 或复制到剪贴板。工具栏的“出图”和 3D 图上的右键菜单是同一组命令 ──
+{
+  const snap = (nv, cv) => {                    // WebGL 画布要在重画后的同一时刻取图，否则读到的是空的
+    nv.drawScene()
+    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height
+    c.getContext('2d').drawImage(cv, 0, 0)
+    return c
+  }
+  const curTitle = () => { const v = nav.at(-1) ?? baseView(); return v ? titleOf(v) : '' }
+  function figure(full) {
+    const a = snap(nv3, $('#gl3d'))
+    if (!full) return a
+    const b = document.body.classList.contains('noslices') || !$('#gl2d').width ? null : snap(nv2, $('#gl2d'))
+    const W = a.width, k = W / $('#gl3d').clientWidth, hb = b ? Math.round(b.height * W / b.width) : 0, cap = Math.round(30 * k)
+    const c = document.createElement('canvas'); c.width = W; c.height = a.height + hb + cap
+    const g = c.getContext('2d')
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height)
+    g.drawImage(a, 0, 0)
+    if (b) g.drawImage(b, 0, a.height, W, hb)
+    g.textBaseline = 'middle'; g.font = `${Math.round(12 * k)}px system-ui, -apple-system, "PingFang SC", sans-serif`
+    const y = a.height + hb + cap / 2, mark = 'BrainDictionary', hud = $('#hud3d').textContent
+    g.fillStyle = '#9ca3af'; g.textAlign = 'right'; g.fillText(mark, W - 10 * k, y)
+    g.fillStyle = '#111'; g.textAlign = 'left'
+    g.fillText(hud === HUD3D ? curTitle() : hud, 10 * k, y, W - 30 * k - g.measureText(mark).width)       // 与 3D 图左下角的说明一致
+    return c
+  }
+  const blobOf = c => new Promise(r => c.toBlob(r, 'image/png'))
+  const flash = msg => { busy(msg); setTimeout(() => { if ($('#busy').textContent === msg) busy() }, 1800) }
+  async function save(full) {
+    const url = URL.createObjectURL(await blobOf(figure(full)))
+    const name = curTitle().replace(/[^\p{L}\p{N}()+-]+/gu, '_').replace(/^_|_$/g, '').slice(0, 60)
+    el('a', { href: url, download: `BrainDictionary${name ? '-' + name : ''}${full ? '' : '-3D'}.png` }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+  }
+  async function copy(full) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobOf(figure(full)) })])
+      flash(L('已复制到剪贴板', 'Copied to the clipboard'))
+    } catch { flash(L('浏览器不允许复制图片，请改用“保存”。', 'The browser did not allow copying; use Save instead.')) }
+  }
+  const CMDS = [
+    [L('保存 3D 图（PNG）', 'Save 3D view (PNG)'), () => save(false)],
+    [L('保存 3D + 切片 + 标题（PNG）', 'Save 3D + slices + caption (PNG)'), () => save(true)],
+    [L('复制 3D 图', 'Copy 3D view'), () => copy(false)],
+    [L('复制 3D + 切片 + 标题', 'Copy 3D + slices + caption'), () => copy(true)],
+  ]
+  const ctx = $('#ctx3d'), close = () => { ctx.hidden = true; $('#expmenu').open = false }
+  for (const box of [$('#expmenu .menu'), ctx]) box.append(...CMDS.map(([t, f]) => el('button', { class: 'mi', onclick: () => { close(); f() } }, t)))
+  // 右键菜单：只在“点一下”时出现；按住右键拖动仍然交给 3D 视图
+  const cv = $('#gl3d'); let rdown = null
+  cv.addEventListener('pointerdown', e => { if (e.button === 2 || e.ctrlKey) rdown = [e.clientX, e.clientY] }, true)
+  cv.addEventListener('contextmenu', e => {
+    e.preventDefault()
+    if (rdown && Math.hypot(e.clientX - rdown[0], e.clientY - rdown[1]) > 4) return
+    ctx.hidden = false
+    ctx.style.left = Math.min(e.clientX, innerWidth - ctx.offsetWidth - 8) + 'px'
+    ctx.style.top = Math.min(e.clientY, innerHeight - ctx.offsetHeight - 8) + 'px'
+  })
+  addEventListener('pointerdown', e => { if (!ctx.hidden && !ctx.contains(e.target)) ctx.hidden = true }, true)
+  addEventListener('keydown', e => { if (e.key === 'Escape') ctx.hidden = true })
+}
 seg('#scalpsw', v => { busy(L('正在生成头皮…', 'Building the scalp…')); setTimeout(() => { setScalp(v === 'on'); busy() }, 30) })
 seg('#projsw', v => { projOn = v === 'on'; updateProj(); nv3.drawScene() })
 seg('#tractsw', v => { tractOn = v === 'on'; renderNet(); applyView(view, lastFocus); updateTracts() })
