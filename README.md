@@ -1,5 +1,9 @@
 # BrainDict
 
+> **BrainDict — see where a brain region is while you read.** Paste a sentence from a paper, a region name or abbreviation (DLPFC, sgACC, BA46, 8Av) or an MNI/Talairach coordinate, and BrainDict shows it on a 3D brain and MNI slices, lists how different atlases define it, and draws the white-matter bundles connected to it. It runs entirely in the browser; nothing is installed or uploaded.
+>
+> **Try it: <https://yhjiao96.github.io/BrainDict/>** · [English README](README.en.md)
+
 中文 | [English](README.en.md)
 
 **读文献时，随手看脑区在哪。**
