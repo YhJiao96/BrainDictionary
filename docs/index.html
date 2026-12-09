@@ -98,14 +98,26 @@
   #back3d { position: absolute; right: 12px; top: 46px; z-index: 3; font-size: 13px; padding: 5px 12px; box-shadow: 0 1px 3px #0003; }
   #back3d[hidden] { display: none; }
   body.compact #back3d { top: 64px; right: 6px; font-size: 12px; padding: 3px 9px; }
-  #legend3d { position: absolute; right: 12px; top: 80px; z-index: 2; max-width: 290px; max-height: calc(100% - 122px); overflow-y: auto; font-size: 12px; line-height: 1.5; background: #ffffffe6;
+  #legend3d { max-width: 290px; font-size: 12px; line-height: 1.5; background: #ffffffe6;
               border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
   #legend3d .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   #legend3d .k { color: var(--muted); }
   #legend3d .ends { margin-left: 15px; }
   #legend3d a.pick { background: #fef08a; color: #713f12; border-radius: 3px; padding: 0 3px; font-weight: 600; text-decoration: none; }
   #legend3d summary { cursor: pointer; font-weight: 600; user-select: none; }
-  #netbox { position: absolute; right: 12px; top: 80px; z-index: 2; width: 240px; max-height: calc(100% - 122px); overflow-y: auto; font-size: 12px; line-height: 1.5; background: #ffffffe6;
+  #side3d { position: absolute; right: 12px; top: 80px; z-index: 2; max-height: calc(100% - 122px); overflow-y: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+  #side3d > * { pointer-events: auto; flex: none; }
+  body.compact #side3d { top: 62px; left: 6px; right: auto; align-items: flex-start; max-width: calc(100% - 90px); max-height: calc(100% - 96px); }
+  #pickbox { width: 240px; font-size: 12px; line-height: 1.5; background: #ffffffe6; border: 1px solid #0d9488; border-radius: 6px; padding: 6px 9px; }
+  #pickbox .h { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+  #pickbox .h button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0 2px; font-size: 13px; }
+  #pickbox .k { color: var(--muted); font-size: 11px; }
+  #pickbox .r { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 4px; overflow-wrap: anywhere; }
+  #pickbox .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #14b8a6; margin-right: 5px; }
+  body.compact #pickbox { width: auto; font-size: 11px; padding: 4px 7px; }
+  #picksw button.on { background: #0d9488; border-color: #0d9488; color: #fff; }
+  #gl3d.picking { cursor: crosshair; }
+  #netbox { width: 240px; font-size: 12px; line-height: 1.5; background: #ffffffe6;
             border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
   #netbox summary { cursor: pointer; font-weight: 600; user-select: none; }
   #netbox .bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; margin: 6px 0; border: 1px solid #0002; }
@@ -114,8 +126,8 @@
   #netbox .row.top { font-weight: 600; }
   #netbox .sw { width: 10px; height: 10px; border-radius: 2px; border: 1px solid #0002; }
   #netbox .k { color: var(--muted); font-size: 11px; margin-top: 4px; }
-  body.compact #netbox { top: 62px; left: 6px; right: auto; width: auto; max-width: calc(100% - 90px); font-size: 11px; padding: 4px 7px; }
-  body.compact #legend3d { top: 62px; left: 6px; right: auto; max-width: calc(100% - 90px); max-height: calc(100% - 96px); font-size: 11px; padding: 4px 7px; }
+  body.compact #netbox { width: auto; font-size: 11px; padding: 4px 7px; }
+  body.compact #legend3d { font-size: 11px; padding: 4px 7px; }
   #recenter { position: absolute; top: 8px; right: 12px; z-index: 2; font: inherit; font-size: 12px; color: #fff; background: #ffffff26; border: 1px solid #ffffff66;
               border-radius: 6px; padding: 3px 9px; cursor: pointer; }
   #recenter:hover { background: #ffffff40; }
@@ -229,6 +241,7 @@
         <button data-v="auto" class="on">自动</button><button data-v="latL">左外侧</button><button data-v="medL">左内侧</button>
         <button data-v="latR">右外侧</button><button data-v="medR">右内侧</button><button data-v="top">顶</button><button data-v="front">前</button>
       </div>
+      <div class="seg" id="picksw" title="打开后单击大脑表面：显示该点的 MNI 坐标和它所属的分区（拖动仍然是旋转）"><button data-v="on">点选脑区</button></div>
       <div class="seg" id="bothsw" title="把写明左 / 右的脑区按双侧显示（与左栏“半球：双侧”相同）"><button data-v="B">双侧</button></div>
       <details id="dispmenu">
         <summary>显示选项</summary>
@@ -243,8 +256,7 @@
     </div>
     <div id="busy" hidden></div>
     <button id="back3d" class="backbtn" hidden></button>
-    <div id="legend3d" hidden></div>
-    <div id="netbox" hidden></div>
+    <div id="side3d"><div id="pickbox" hidden></div><div id="netbox" hidden></div><div id="legend3d" hidden></div></div>
     <div class="hud" id="projinfo" hidden></div>
     <div class="hud" id="hud3d">fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放</div>
     <canvas id="gl3d"></canvas>
@@ -299,6 +311,8 @@ if (EN) {
   set('#projsw button', ['Scalp projection: off', 'On'])
   $('#recenter').textContent = '⌖ Back to target'; $('#recenter').title = 'Move the slice crosshair back to the current target'
   set('#bothsw button', ['Both sides'])
+  set('#picksw button', ['Pick on brain'])
+  $('#picksw').title = 'When on, click the brain surface to get the MNI coordinate of that point and the parcels it belongs to (dragging still rotates)'
   $('#projsw').title = 'Project the target onto the nearest point of the scalp and show the distance'
   $('#bothsw').title = 'Show a region written as left / right on both sides (same as “Hemisphere: Both” in the left panel)'
   set('#tractsw button', ['Tract tracing: off', 'On'])
@@ -1088,6 +1102,71 @@ function renderNet() {
   const head = mix.length ? L('网络归属：', 'Network: ') + `${short(mix[0][0])} ${Math.round(mix[0][1])}%` : L('网络归属：无', 'Network: none')
   box.replaceChildren(el('details', { ...(netOpen ?? !document.body.classList.contains('compact') ? { open: '' } : {}), ontoggle: e => { netOpen = e.target.open } },
     el('summary', { title: L('Yeo 7 静息态网络（Yeo et al. 2011）中的占比', 'Share of each Yeo 7 resting-state network (Yeo et al. 2011)') }, head), body))
+}
+// ── 反向选取：打开“点选脑区”后单击 3D 表面，给出该点的 MNI 坐标和所属分区 ──
+let pickOn = false, pickMark = null, pickTok = 0
+function pickVertex(ev) {                    // 把可见半球的顶点投到屏幕上，取点击位置附近离镜头最近的那个
+  const cv = $('#gl3d'), rc = cv.getBoundingClientRect(), W = cv.width, H = cv.height
+  const px = (ev.clientX - rc.left) * W / rc.width, py = (ev.clientY - rc.top) * H / rc.height
+  const m = nv3.calculateMvpMatrix(null, [0, 0, W, H], nv3.scene.renderAzimuth, nv3.scene.renderElevation)[0]
+  const R = 5 * W / rc.width, cand = []
+  let zmin = Infinity
+  for (const h of ['L', 'R']) {
+    if (!cortex[h].visible) continue
+    const p = cortex[h].pts
+    for (let v = 0; v < NV; v++) {
+      const x = p[3 * v], y = p[3 * v + 1], z = p[3 * v + 2], w = m[3] * x + m[7] * y + m[11] * z + m[15]
+      const dx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2 * W - px; if (dx > R || dx < -R) continue
+      const dy = (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2 * H - py; if (dy > R || dy < -R) continue
+      const zz = (m[2] * x + m[6] * y + m[10] * z + m[14]) / w
+      cand.push([zz, dx * dx + dy * dy, h, v]); if (zz < zmin) zmin = zz
+    }
+  }
+  if (!cand.length) return null
+  const zs = cand.map(c => c[0]), tol = (Math.max(...zs) - zmin) * 0.02 + 1e-6     // 只在最靠前的一层里取离点击处最近的顶点
+  const best = cand.filter(c => c[0] <= zmin + tol).sort((a, b) => a[1] - b[1])[0], a = cortex[best[2]].anat, v = best[3]
+  return { hemi: best[2], v, mm: [a[3 * v], a[3 * v + 1], a[3 * v + 2]], at: [...cortex[best[2]].pts.slice(3 * v, 3 * v + 3)] }
+}
+function clearPick() {
+  pickTok++
+  if (pickMark) { nv3.removeMesh(pickMark); pickMark = null; nv3.drawScene() }
+  $('#pickbox').hidden = true
+}
+async function pickAt(pk) {
+  const my = ++pickTok, box = $('#pickbox'), mm = pk.mm.map(x => Math.round(x * 10) / 10)
+  if (pickMark) nv3.removeMesh(pickMark)
+  pickMark = sphereMesh(pk.at, 2.2, [20, 184, 166, 255], 'pickmark'); nv3.addMesh(pickMark); nv3.drawScene()
+  nv2.scene.crosshairPos = nv2.mm2frac(mm); nv2.drawScene()
+  const head = el('div', { class: 'h' }, el('span', {}, el('span', { class: 'sw' }), `MNI (${fmt(mm)})`),
+    el('button', { title: L('清除这个点', 'Clear this point'), onclick: clearPick }, '✕'))
+  const rows = el('div', {}, el('div', { class: 'k' }, L('正在查各图谱…', 'Looking up the atlases…')))
+  box.replaceChildren(head, el('div', { class: 'k' }, L(`${HEMI_NAME[pk.hemi]}半球表面上的点；点分区名跳转`, `Point on the ${HEMI_NAME[pk.hemi]} hemisphere surface; click a parcel name to open it`)), rows)
+  box.hidden = false
+  const hits = (await lookup(mm)).filter(h => h.p); if (my !== pickTok) return
+  const yeo = hits.find(h => h.atlas.id === 'Schaefer400')?.p.yeo?.[0][0]
+  rows.replaceChildren(
+    ...hits.map(h => el('div', { class: 'r' }, el('span', { class: 'k' }, h.atlas.short), el('span', {},
+      el('a', { class: 'lk', href: '#', onclick: e => { e.preventDefault(); go(parcelView(h.atlas, h.p)) } }, h.p.name),
+      h.dist ? el('span', { class: 'k' }, L(`（最近，${h.dist.toFixed(1)} mm）`, ` (nearest, ${h.dist.toFixed(1)} mm)`)) : null))),
+    ...(hits.length ? [] : [el('div', { class: 'k' }, L('5 mm 内没有已收录的分区。', 'No parcel within 5 mm.'))]),
+    ...(yeo ? [el('div', { class: 'r' }, el('span', { class: 'k' }, L('网络', 'Network')), el('span', {},
+      el('a', { class: 'lk', href: '#', onclick: e => { e.preventDefault(); go(yeoView(yeo)) } }, dict.networks.yeo7[yeo].replace(/ network$/, ''))))] : []),
+    el('div', { style: 'margin-top:4px' }, el('a', { class: 'lk', href: '#', onclick: e => { e.preventDefault(); go({ type: 'coord', raw: mm, mni: mm }) } },
+      L('打开这个坐标的完整说明 →', 'Open the full entry for this coordinate →'))))
+}
+{
+  const cv = $('#gl3d'); let down = null
+  $('#picksw').addEventListener('click', () => {
+    pickOn = !pickOn
+    $('#picksw button').classList.toggle('on', pickOn); cv.classList.toggle('picking', pickOn)
+    if (!pickOn) clearPick()
+    else { $('#pickbox').replaceChildren(el('div', { class: 'k' }, L('单击大脑表面的任意一点（拖动仍是旋转）', 'Click any point on the brain surface (dragging still rotates)'))); $('#pickbox').hidden = false }
+  })
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] })
+  cv.addEventListener('pointerup', e => {
+    if (!pickOn || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return
+    const pk = pickVertex(e); if (pk) pickAt(pk)
+  })
 }
 const netAt = async (mm, box) => {           // 坐标 / 坐标球：取该点所在（或最近）的 Schaefer 400 分区
   const hs = await lookup(mm, ['Schaefer400', 'HCPMMP']), h = hs.find(x => x.atlas.id === 'Schaefer400'), g = hs.find(x => x.atlas.id === 'HCPMMP')
