@@ -99,6 +99,7 @@
   .menu .mi:hover { background: #fff7ed; color: var(--accent); }
   #ctx3d { position: fixed; z-index: 20; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 4px 14px #0003; }
   #ctx3d[hidden] { display: none; }
+  .tools details .menu hr { align-self: stretch; border: 0; border-top: 1px solid var(--line); margin: 0; }
   #ctx3d hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
   #ctx3d .mh { font-size: 11px; color: var(--muted); padding: 2px 6px; }
   #back3d { position: absolute; right: 12px; top: 46px; z-index: 3; font-size: 13px; padding: 5px 12px; box-shadow: 0 1px 3px #0003; }
@@ -1148,10 +1149,8 @@ addEventListener('click', e => { for (const m of [$('#dispmenu'), $('#expmenu')]
     return c
   }
   // 把叠在 3D 图上的面板（图例、网络归属、点选结果）照屏幕上的样子画进图里：逐个元素画背景和边框，逐行画文字
-  function paintDom(g, root, org, k) {
-    const X = x => (x - org.left) * k, Y = y => (y - org.top) * k, R = root.getBoundingClientRect()
-    if (!R.width || !R.height) return
-    g.save(); g.beginPath(); g.rect(X(R.left), Y(R.top), R.width * k, R.height * k); g.clip()
+  function paintDom(g, els, org, k) {
+    const X = x => (x - org.left) * k, Y = y => (y - org.top) * k
     const text = (n, cs) => {
       g.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`
       g.fillStyle = cs.color; g.textBaseline = 'middle'; g.textAlign = 'left'
@@ -1180,53 +1179,88 @@ addEventListener('click', e => { for (const m of [$('#dispmenu'), $('#expmenu')]
         else if (n.nodeType === 3 && n.data.trim()) text(n, cs)
       }
     }
-    for (const c of root.children) walk(c)
-    g.restore()
+    for (const c of els) walk(c)
+  }
+  const clipTo = (g, x, y, w, h) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip() }
+  // 高清：临时把两块画布的像素放大到 HI 倍（相对网页上的 1 px），取完图再恢复
+  let hires = false
+  try { hires = localStorage.getItem('bd.hires') === '1' } catch {}
+  function withScale(fn) {
+    if (!hires) return fn()
+    const nvs = document.body.classList.contains('noslices') ? [nv3] : [nv3, nv2]
+    const S = Math.max(devicePixelRatio, Math.min(4, 8192 / Math.max($('#gl3d').clientWidth, 1)))
+    for (const nv of nvs) { nv.opts.forceDevicePixelRatio = S; nv.resizeListener() }
+    try { return fn() } finally { for (const nv of nvs) { nv.opts.forceDevicePixelRatio = 0; nv.resizeListener() } }
   }
   const curTitle = () => { const v = nav.at(-1) ?? baseView(); return v ? titleOf(v) : '' }
-  function figure(full) {
+  // mode：0 只有 3D 图；1 完整图（3D + 右侧面板 + 切片 + 标题）；2 完整图左边再加一栏说明（画的是哪个脑区、用的哪个定义）
+  const figure = mode => withScale(() => {
     const a = snap(nv3, $('#gl3d'))
-    if (!full) return a
+    if (!mode) return a
     const b = document.body.classList.contains('noslices') || !$('#gl2d').width ? null : snap(nv2, $('#gl2d'))
     const W = a.width, k = W / $('#gl3d').clientWidth, hb = b ? Math.round(b.height * W / b.width) : 0, cap = Math.round(30 * k)
-    const c = document.createElement('canvas'); c.width = W; c.height = a.height + hb + cap
+    // 左栏：当前说明里的各段依次往下排；不画面包屑、提示语和没选中的定义
+    const info = mode === 2 ? [...($('#detail').firstElementChild?.children ?? [])].filter(e => !e.matches('.nav, .sect, .grp, .warn, .card:not(.on)') && e.getBoundingClientRect().height) : []
+    const pad = 14, LW = info.length ? Math.round(($('#detail').clientWidth + 2 * pad) * k) : 0
+    const c = document.createElement('canvas'); c.width = LW + W; c.height = a.height + hb + cap
     const g = c.getContext('2d')
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height)
-    g.drawImage(a, 0, 0)
-    g.save(); g.beginPath(); g.rect(0, 0, W, a.height); g.clip()
-    paintDom(g, $('#side3d'), $('#gl3d').getBoundingClientRect(), k)
-    g.restore()
-    if (b) g.drawImage(b, 0, a.height, W, hb)
+    g.drawImage(a, LW, 0)
+    const R = $('#side3d').getBoundingClientRect(), O = $('#gl3d').getBoundingClientRect()
+    clipTo(g, LW, 0, W, a.height); g.translate(LW, 0)
+    clipTo(g, (R.left - O.left) * k, (R.top - O.top) * k, R.width * k, R.height * k)
+    paintDom(g, $('#side3d').children, O, k)
+    g.restore(); g.restore()
+    if (b) g.drawImage(b, LW, a.height, W, hb)
+    if (info.length) {
+      clipTo(g, 0, 0, LW, a.height + hb)
+      let y = pad
+      for (const e of info) {
+        const r = e.getBoundingClientRect()
+        paintDom(g, [e], { left: $('#detail').getBoundingClientRect().left - pad, top: r.top - y }, k)
+        y += r.height + 8
+      }
+      g.restore()
+      g.fillStyle = '#e5e7eb'; g.fillRect(LW - Math.max(1, Math.round(k)), 0, Math.max(1, Math.round(k)), a.height + hb)
+    }
     g.textBaseline = 'middle'; g.font = `${Math.round(12 * k)}px system-ui, -apple-system, "PingFang SC", sans-serif`
     const y = a.height + hb + cap / 2, mark = 'BrainDictionary', hud = $('#hud3d').textContent
-    g.fillStyle = '#9ca3af'; g.textAlign = 'right'; g.fillText(mark, W - 10 * k, y)
+    g.fillStyle = '#9ca3af'; g.textAlign = 'right'; g.fillText(mark, c.width - 10 * k, y)
     g.fillStyle = '#111'; g.textAlign = 'left'
-    g.fillText(hud === HUD3D ? curTitle() : hud, 10 * k, y, W - 30 * k - g.measureText(mark).width)       // 与 3D 图左下角的说明一致
+    g.fillText(hud === HUD3D ? curTitle() : hud, 10 * k, y, c.width - 30 * k - g.measureText(mark).width)       // 与 3D 图左下角的说明一致
     return c
-  }
+  })
   const blobOf = c => new Promise(r => c.toBlob(r, 'image/png'))
   const flash = msg => { busy(msg); setTimeout(() => { if ($('#busy').textContent === msg) busy() }, 1800) }
-  async function save(full) {
-    const url = URL.createObjectURL(await blobOf(figure(full)))
+  const later = f => new Promise(r => setTimeout(() => r(f()), 30))        // 先让“正在生成”显示出来
+  async function save(mode) {
+    if (hires) busy(L('正在生成高清图…', 'Rendering at high resolution…'))
+    const cv = await later(() => figure(mode)), url = URL.createObjectURL(await blobOf(cv))
     const name = curTitle().replace(/[^\p{L}\p{N}()+-]+/gu, '_').replace(/^_|_$/g, '').slice(0, 60)
-    el('a', { href: url, download: `BrainDictionary${name ? '-' + name : ''}${full ? '' : '-3D'}.png` }).click()
+    el('a', { href: url, download: `BrainDictionary${name ? '-' + name : ''}${['-3D', '', '-info'][mode]}.png` }).click()
     setTimeout(() => URL.revokeObjectURL(url), 5000)
+    flash(L(`已保存 ${cv.width} × ${cv.height} 像素`, `Saved, ${cv.width} × ${cv.height} px`))
   }
-  async function copy(full) {
+  async function copy(mode) {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobOf(figure(full)) })])
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobOf(figure(mode)) })])
       flash(L('已复制到剪贴板', 'Copied to the clipboard'))
     } catch { flash(L('浏览器不允许复制图片，请改用“保存”。', 'The browser did not allow copying; use Save instead.')) }
   }
   const CMDS = [
-    [L('保存 3D 图（不带文字，PNG）', 'Save 3D view (no text, PNG)'), () => save(false)],
-    [L('保存完整图：3D + 图例 + 切片 + 标题（PNG）', 'Save full figure: 3D + legend + slices + caption (PNG)'), () => save(true)],
-    [L('复制 3D 图', 'Copy 3D view'), () => copy(false)],
-    [L('复制完整图', 'Copy full figure'), () => copy(true)],
+    [L('保存 3D 图（不带文字）', 'Save 3D view (no text)'), () => save(0)],
+    [L('保存完整图：3D + 图例 + 切片 + 标题', 'Save full figure: 3D + legend + slices + caption'), () => save(1)],
+    [L('保存带说明的完整图：左侧加脑区名称和定义', 'Save full figure with details: region name and definition on the left'), () => save(2)],
+    [L('复制 3D 图', 'Copy 3D view'), () => copy(0)],
+    [L('复制完整图', 'Copy full figure'), () => copy(1)],
+    [L('复制带说明的完整图', 'Copy full figure with details'), () => copy(2)],
   ]
+  const hiLabel = () => (hires ? '✓ ' : '　 ') + L('高清（约 4 倍像素，生成稍慢）', 'High resolution (about 4× pixels, slower)')
+  const hiBtn = el('button', { class: 'mi', onclick: e => { e.stopPropagation(); setHires(!hires) } }, hiLabel())
+  function setHires(v) { hires = v; try { localStorage.setItem('bd.hires', v ? '1' : '0') } catch {} hiBtn.textContent = hiLabel() }
   const ctx = $('#ctx3d'), close = () => { ctx.hidden = true; $('#expmenu').open = false }
   const item = (t, f, tip) => el('button', { class: 'mi', title: tip ?? '', onclick: () => { close(); f() } }, t)
-  $('#expmenu .menu').append(...CMDS.map(([t, f]) => item(t, f)))
+  $('#expmenu .menu').append(...CMDS.map(([t, f]) => item(t, f)), el('hr'), hiBtn)
   // 右键菜单的内容每次打开时现排：这一点是什么、返回 / 恢复默认、常用显示开关、出图、重新加载
   const isOn = sel => $(sel).classList.contains('on')
   const setSeg = (id, v) => { const b = $(`${id} [data-v=${v}]`); if (!b.classList.contains('on')) b.click() }
@@ -1258,7 +1292,8 @@ addEventListener('click', e => { for (const m of [$('#dispmenu'), $('#expmenu')]
       item(tick(isOn('#scalpsw [data-v=on]'), L('头皮', 'Scalp')), () => setSeg('#scalpsw', isOn('#scalpsw [data-v=on]') ? 'off' : 'on')),
       item(tick(!document.body.classList.contains('noslices'), L('切片', 'Slices')), () => setSeg('#slicesw', document.body.classList.contains('noslices') ? 'on' : 'off')),
       sep(),
-      ...CMDS.slice(0, 3).map(([t, f]) => item(t, f)),
+      ...CMDS.slice(0, 4).map(([t, f]) => item(t, f)),
+      item(hiLabel(), () => setHires(!hires)),
       sep(),
       item(L('重新加载页面（保留输入的文字）', 'Reload the page (keeps your text)'), reload),
     ].filter(Boolean))
