@@ -2,7 +2,7 @@
 
 > **BrainDictionary — see where a brain region is while you read.** Paste a sentence from a paper, a region name or abbreviation (DLPFC, sgACC, BA46, 8Av) or an MNI/Talairach coordinate, and BrainDictionary shows it on a 3D brain and MNI slices, lists how different atlases define it, and draws the white-matter bundles connected to it. It runs entirely in the browser; nothing is installed or uploaded.
 >
-> **Try it: <https://yhjiao96.github.io/BrainDict/?lang=en>** · [English README](README.en.md)
+> **Try it: <https://yhjiao96.github.io/BrainDictionary/?lang=en>** · [English README](README.en.md)
 
 中文 | [English](README.en.md)
 
@@ -10,7 +10,7 @@
 
 读到 “left DLPFC”、“8Av 区” 或 (−38, 44, 26)，不确定具体在哪？把这句话、脑区名或坐标粘进 BrainDictionary，就能在 3D 大脑和 MNI 切片上看到位置。
 
-👉 在线使用：<https://yhjiao96.github.io/BrainDict/>（可以用 `?q=left%20DLPFC` 直接带上要查的文字）
+👉 在线使用：<https://yhjiao96.github.io/BrainDictionary/>（可以用 `?q=left%20DLPFC` 直接带上要查的文字）
 
 - **识别文字里的脑区名、缩写和坐标**：DLPFC、sgACC、BA46、8Av 等 HCP-MMP 分区，MNI 或 Talairach 坐标。
 - **并列显示各种定义**：10 个图谱（Harvard-Oxford、Schaefer、HCP-MMP、Brainnetome、Brodmann、Julich-Brain、Melbourne 皮层下、小脑、丘脑核团）加文献靶点坐标，约 1700 个分区、680 个术语；每个定义都能导出 mask。
@@ -31,7 +31,7 @@
 
 安装（未上架应用商店，需手动加载）：
 
-1. 在 [Releases](https://github.com/YhJiao96/BrainDict/releases/latest) 下载 `BrainDict-extension-x.y.z.zip` 并解压，得到 `BrainDict-extension` 文件夹。
+1. 在 [Releases](https://github.com/YhJiao96/BrainDictionary/releases/latest) 下载 `BrainDictionary-extension-x.y.z.zip` 并解压，得到 `BrainDictionary-extension` 文件夹。
 2. Chrome 打开 `chrome://extensions`，右上角打开“开发者模式”。
 3. 点“加载已解压的扩展程序”，选这个文件夹。
 

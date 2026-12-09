@@ -1944,7 +1944,7 @@ function renderTracts() {
 // 点“提交”后，反馈栏里的两栏内容经 Web3Forms（表单转邮件服务）发给开发者；发送失败时给出预填好的 GitHub issue 链接作为备用。
 // access key 是公开的：只能用来给开发者发反馈。
 const FB_API = 'https://api.web3forms.com/submit', FB_KEY = '4bc045d6-12a0-44ab-8729-844cd90c60e7'
-const FB_NEW = 'https://github.com/YhJiao96/BrainDict/issues/new'
+const FB_NEW = 'https://github.com/YhJiao96/BrainDictionary/issues/new'
 const fbText = el('textarea', { maxlength: 600 }), fbWhere = el('input', { type: 'text', maxlength: 300 })
 const fbTrap = el('input', { type: 'checkbox', tabindex: '-1', hidden: '' })      // 蜜罐：正常用户看不到也不会勾
 const fbNote = el('span', { class: 'fbnote', hidden: '' })

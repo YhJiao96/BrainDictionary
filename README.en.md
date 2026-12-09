@@ -6,7 +6,7 @@
 
 Reading a paper and not sure where "left DLPFC", "area 8Av" or (−38, 44, 26) actually is? Paste the sentence, a region name or a coordinate into BrainDictionary and it shows the location on a 3D brain and on MNI slices.
 
-👉 Use it online: <https://yhjiao96.github.io/BrainDict/?lang=en> (add `&q=left%20DLPFC` to open it with text already filled in)
+👉 Use it online: <https://yhjiao96.github.io/BrainDictionary/?lang=en> (add `&q=left%20DLPFC` to open it with text already filled in)
 
 - **Recognises names, abbreviations and coordinates in pasted text**: DLPFC, sgACC, BA46, HCP-MMP areas such as 8Av, MNI or Talairach coordinates.
 - **Shows every definition side by side**: 10 atlases (Harvard-Oxford, Schaefer, HCP-MMP, Brainnetome, Brodmann, Julich-Brain, Melbourne subcortex, cerebellum, thalamic nuclei) plus published target coordinates — about 1,700 parcels and 680 terms; every definition can be exported as a mask.
@@ -27,7 +27,7 @@ Select text on any web page → right-click "View in BrainDictionary" (or press 
 
 Installation (not on the Chrome Web Store yet, so it has to be loaded by hand):
 
-1. Download `BrainDict-extension-x.y.z.zip` from [Releases](https://github.com/YhJiao96/BrainDict/releases/latest) and unzip it; you get a `BrainDict-extension` folder.
+1. Download `BrainDictionary-extension-x.y.z.zip` from [Releases](https://github.com/YhJiao96/BrainDictionary/releases/latest) and unzip it; you get a `BrainDictionary-extension` folder.
 2. Open `chrome://extensions` in Chrome and turn on "Developer mode" in the top-right corner.
 3. Click "Load unpacked" and choose that folder.
 
