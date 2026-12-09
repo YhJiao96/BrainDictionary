@@ -1133,11 +1133,55 @@ addEventListener('click', e => { for (const m of [$('#dispmenu'), $('#expmenu')]
 
 // ── 出图：把当前的 3D 图（可带切片和标题）存成 PNG 或复制到剪贴板。工具栏的“出图”和 3D 图上的右键菜单是同一组命令 ──
 {
-  const snap = (nv, cv) => {                    // WebGL 画布要在重画后的同一时刻取图，否则读到的是空的
+  // WebGL 画布要在重画后的同一时刻取图，否则读到的是空的。直接读像素、把 alpha 置满：
+  // 半透明的皮层在画布里 alpha < 1，用 drawImage 取图会被当成预乘颜色而变成白色（半透明皮层就丢了）。
+  const snap = (nv, cv) => {
     nv.drawScene()
-    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height
-    c.getContext('2d').drawImage(cv, 0, 0)
+    const gl = nv.gl, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(4 * W * H)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    const c = document.createElement('canvas'); c.width = W; c.height = H
+    const g = c.getContext('2d'), img = g.createImageData(W, H)
+    for (let y = 0; y < H; y++) img.data.set(px.subarray(4 * (H - 1 - y) * W, 4 * (H - y) * W), 4 * y * W)      // WebGL 的行序是自下而上
+    for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255
+    g.putImageData(img, 0, 0)
     return c
+  }
+  // 把叠在 3D 图上的面板（图例、网络归属、点选结果）照屏幕上的样子画进图里：逐个元素画背景和边框，逐行画文字
+  function paintDom(g, root, org, k) {
+    const X = x => (x - org.left) * k, Y = y => (y - org.top) * k, R = root.getBoundingClientRect()
+    if (!R.width || !R.height) return
+    g.save(); g.beginPath(); g.rect(X(R.left), Y(R.top), R.width * k, R.height * k); g.clip()
+    const text = (n, cs) => {
+      g.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`
+      g.fillStyle = cs.color; g.textBaseline = 'middle'; g.textAlign = 'left'
+      const rg = document.createRange(); let run = '', x0 = 0, top = 0, h = 0
+      const flush = () => { if (run.trim()) g.fillText(run, X(x0), Y(top + h / 2)); run = '' }
+      for (let i = 0; i < n.length; i++) {
+        rg.setStart(n, i); rg.setEnd(n, i + 1)
+        const r = rg.getBoundingClientRect(); if (!r.width && !r.height) continue
+        if (!run || Math.abs(r.top - top) > 2) { flush(); x0 = r.left; top = r.top; h = r.height }       // 换行：另起一段
+        run += n.data[i]
+      }
+      flush()
+    }
+    const walk = e => {
+      const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return
+      const r = e.getBoundingClientRect()
+      if (r.width && r.height) {
+        g.beginPath()
+        if (g.roundRect) g.roundRect(X(r.left), Y(r.top), r.width * k, r.height * k, (parseFloat(cs.borderTopLeftRadius) || 0) * k); else g.rect(X(r.left), Y(r.top), r.width * k, r.height * k)
+        if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)') { g.fillStyle = cs.backgroundColor; g.fill() }
+        const bw = parseFloat(cs.borderTopWidth)
+        if (bw && cs.borderTopStyle !== 'none') { g.strokeStyle = cs.borderTopColor; g.lineWidth = bw * k; g.stroke() }
+      }
+      for (const n of e.tagName === 'DETAILS' && !e.open ? [e.querySelector('summary')].filter(Boolean) : e.childNodes) {
+        if (n.nodeType === 1) walk(n)
+        else if (n.nodeType === 3 && n.data.trim()) text(n, cs)
+      }
+    }
+    for (const c of root.children) walk(c)
+    g.restore()
   }
   const curTitle = () => { const v = nav.at(-1) ?? baseView(); return v ? titleOf(v) : '' }
   function figure(full) {
@@ -1149,6 +1193,9 @@ addEventListener('click', e => { for (const m of [$('#dispmenu'), $('#expmenu')]
     const g = c.getContext('2d')
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height)
     g.drawImage(a, 0, 0)
+    g.save(); g.beginPath(); g.rect(0, 0, W, a.height); g.clip()
+    paintDom(g, $('#side3d'), $('#gl3d').getBoundingClientRect(), k)
+    g.restore()
     if (b) g.drawImage(b, 0, a.height, W, hb)
     g.textBaseline = 'middle'; g.font = `${Math.round(12 * k)}px system-ui, -apple-system, "PingFang SC", sans-serif`
     const y = a.height + hb + cap / 2, mark = 'BrainDictionary', hud = $('#hud3d').textContent
@@ -1172,10 +1219,10 @@ addEventListener('click', e => { for (const m of [$('#dispmenu'), $('#expmenu')]
     } catch { flash(L('浏览器不允许复制图片，请改用“保存”。', 'The browser did not allow copying; use Save instead.')) }
   }
   const CMDS = [
-    [L('保存 3D 图（PNG）', 'Save 3D view (PNG)'), () => save(false)],
-    [L('保存 3D + 切片 + 标题（PNG）', 'Save 3D + slices + caption (PNG)'), () => save(true)],
+    [L('保存 3D 图（不带文字，PNG）', 'Save 3D view (no text, PNG)'), () => save(false)],
+    [L('保存完整图：3D + 图例 + 切片 + 标题（PNG）', 'Save full figure: 3D + legend + slices + caption (PNG)'), () => save(true)],
     [L('复制 3D 图', 'Copy 3D view'), () => copy(false)],
-    [L('复制 3D + 切片 + 标题', 'Copy 3D + slices + caption'), () => copy(true)],
+    [L('复制完整图', 'Copy full figure'), () => copy(true)],
   ]
   const ctx = $('#ctx3d'), close = () => { ctx.hidden = true; $('#expmenu').open = false }
   const item = (t, f, tip) => el('button', { class: 'mi', title: tip ?? '', onclick: () => { close(); f() } }, t)
