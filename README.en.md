@@ -71,6 +71,7 @@ The original atlas is released under CC BY-SA 4.0 and this derived file keeps th
 ## What you can look up
 
 - **Coordinates**: which parcel the point belongs to in each atlas, and which network that parcel belongs to.
+- **Network share**: while tract tracing is off, a box at the top right of the 3D view shows a bar split by Yeo 7 network, with the percentage of each network listed below (click a network name to see the whole network). Regions are weighted by the surface vertices of their parcels; a coordinate takes the Schaefer 400 parcel at that point; subcortical structures have no cortical network assignment.
 - **Parcels**: networks (Yeo 7 networks as the percentage of overlapping surface vertices; Cole-Anticevic 12 networks as well for HCP-MMP),
   the terms and atlases that contain the parcel (parent sets), and the parcels at the same location in other atlases. These are all links, and you can step back level by level after following one.
 - **Behavioral domains / paradigm classes**: the two ways the BrainMap database classifies experiments — the mental function studied (e.g. Cognition › Memory › Working)

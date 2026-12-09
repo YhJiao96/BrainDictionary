@@ -105,6 +105,16 @@
   #legend3d .ends { margin-left: 15px; }
   #legend3d a.pick { background: #fef08a; color: #713f12; border-radius: 3px; padding: 0 3px; font-weight: 600; text-decoration: none; }
   #legend3d summary { cursor: pointer; font-weight: 600; user-select: none; }
+  #netbox { position: absolute; right: 12px; top: 80px; z-index: 2; width: 240px; max-height: calc(100% - 122px); overflow-y: auto; font-size: 12px; line-height: 1.5; background: #ffffffe6;
+            border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+  #netbox summary { cursor: pointer; font-weight: 600; user-select: none; }
+  #netbox .bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; margin: 6px 0; border: 1px solid #0002; }
+  #netbox .bar i { display: block; height: 100%; }
+  #netbox .row { display: grid; grid-template-columns: 12px 1fr auto; gap: 5px; align-items: center; }
+  #netbox .row.top { font-weight: 600; }
+  #netbox .sw { width: 10px; height: 10px; border-radius: 2px; border: 1px solid #0002; }
+  #netbox .k { color: var(--muted); font-size: 11px; margin-top: 4px; }
+  body.compact #netbox { top: 62px; left: 6px; right: auto; width: auto; max-width: calc(100% - 90px); font-size: 11px; padding: 4px 7px; }
   body.compact #legend3d { top: 62px; left: 6px; right: auto; max-width: calc(100% - 90px); max-height: calc(100% - 96px); font-size: 11px; padding: 4px 7px; }
   #recenter { position: absolute; top: 8px; right: 12px; z-index: 2; font: inherit; font-size: 12px; color: #fff; background: #ffffff26; border: 1px solid #ffffff66;
               border-radius: 6px; padding: 3px 9px; cursor: pointer; }
@@ -234,6 +244,7 @@
     <div id="busy" hidden></div>
     <button id="back3d" class="backbtn" hidden></button>
     <div id="legend3d" hidden></div>
+    <div id="netbox" hidden></div>
     <div class="hud" id="projinfo" hidden></div>
     <div class="hud" id="hud3d">fs_LR 32k 中厚表面 · 拖动旋转，滚轮缩放</div>
     <canvas id="gl3d"></canvas>
@@ -1013,7 +1024,7 @@ seg('#modelsw', v => setModel(v === 'smooth'))
 addEventListener('click', e => { const m = $('#dispmenu'); if (m.open && !m.contains(e.target)) m.open = false })      // 点菜单外面就收起
 seg('#scalpsw', v => { busy(L('正在生成头皮…', 'Building the scalp…')); setTimeout(() => { setScalp(v === 'on'); busy() }, 30) })
 seg('#projsw', v => { projOn = v === 'on'; updateProj(); nv3.drawScene() })
-seg('#tractsw', v => { tractOn = v === 'on'; applyView(view, lastFocus); updateTracts() })
+seg('#tractsw', v => { tractOn = v === 'on'; renderNet(); applyView(view, lastFocus); updateTracts() })
 
 // ── 导航：点链接进入分区 / 网络 / 图谱，可逐级返回 ──
 const go = v => { nav.push(v); renderDetail(); $('#scroll').scrollTop = 0 }
@@ -1046,6 +1057,44 @@ function yeoView(k) {
   if (t) return { type: 'term', term: t, hemi: null, def: 0 }
   const a = atlasById.Schaefer400
   return { type: 'group', title: name, sub: L('Yeo 7 网络（Schaefer 400 分区）', 'Yeo 7 networks (Schaefer 400 parcels)'), atlas: a.id, ids: a.parcels.filter(p => p.yeo?.[0][0] === k).map(p => p.id) }
+}
+// 3D 图右上角的网络占比条：只在没开纤维束追踪时显示，强调当前区域属于哪个网络
+const YEO_COL = { Vis: '#781286', SomMot: '#4682b4', DorsAttn: '#00760e', SalVentAttn: '#c43afa', Limbic: '#dcf8a4', Cont: '#e69422', Default: '#cd3e4e' }
+const yeoMix = (a, ids) => {                 // 一组分区覆盖的皮层按 Yeo 7 网络的构成（各分区按表面顶点数加权）
+  const w = {}
+  for (const i of ids) { const p = a.byId[i]; for (const [k, pct] of p.yeo ?? []) w[k] = (w[k] ?? 0) + pct * (p.nvert || 1) }
+  return Object.entries(w)
+}
+let netInfo = null, netOpen = null
+function setNet(info, box) { if (box && !box.isConnected) return; netInfo = info; renderNet() }
+function renderNet() {
+  const box = $('#netbox'), I = netInfo
+  if (!I || tractOn || !show.net) { box.hidden = true; return }
+  box.hidden = false
+  const tot = (I.mix ?? []).reduce((s, e) => s + e[1], 0)
+  const mix = tot ? I.mix.map(([k, x]) => [k, 100 * x / tot]).sort((x, y) => y[1] - x[1]) : []
+  const main = mix.filter(e => e[1] >= 3), rest = 100 - main.reduce((s, e) => s + e[1], 0)
+  const short = k => dict.networks.yeo7[k].replace(/ network$/, '')
+  const body = el('div', {})
+  if (mix.length) {
+    body.append(el('div', { class: 'bar' }, main.map(([k, x]) => el('i', { style: `width:${x}%;background:${YEO_COL[k]}`, title: `${short(k)} ${Math.round(x)}%` })),
+      rest > 0.5 ? el('i', { style: `width:${rest}%;background:#d1d5db`, title: L('其他', 'Other') }) : null))
+    for (const [n, [k, x]] of main.entries()) body.append(el('div', { class: 'row' + (n ? '' : ' top') },
+      el('span', { class: 'sw', style: `background:${YEO_COL[k]}` }), lk(short(k), () => yeoView(k)), el('span', {}, `${Math.round(x)}%`)))
+    if (rest > 0.5) body.append(el('div', { class: 'row' }, el('span', { class: 'sw', style: 'background:#d1d5db' }), el('span', {}, L('其他', 'Other')), el('span', {}, `${Math.round(rest)}%`)))
+  } else body.append(el('div', { class: 'k' }, I.none ?? L('没有皮层网络归属。', 'No cortical network assignment.')))
+  if (I.cole) body.append(el('div', { class: 'k' }, 'Cole-Anticevic: ', lk(dict.networks.cole12[I.cole], () => coleView(I.cole))))
+  if (mix.length && I.basis) body.append(el('div', { class: 'k' }, I.basis))
+  const head = mix.length ? L('网络归属：', 'Network: ') + `${short(mix[0][0])} ${Math.round(mix[0][1])}%` : L('网络归属：无', 'Network: none')
+  box.replaceChildren(el('details', { ...(netOpen ?? !document.body.classList.contains('compact') ? { open: '' } : {}), ontoggle: e => { netOpen = e.target.open } },
+    el('summary', { title: L('Yeo 7 静息态网络（Yeo et al. 2011）中的占比', 'Share of each Yeo 7 resting-state network (Yeo et al. 2011)') }, head), body))
+}
+const netAt = async (mm, box) => {           // 坐标 / 坐标球：取该点所在（或最近）的 Schaefer 400 分区
+  const hs = await lookup(mm, ['Schaefer400', 'HCPMMP']), h = hs.find(x => x.atlas.id === 'Schaefer400'), g = hs.find(x => x.atlas.id === 'HCPMMP')
+  if (g?.p) await cole()
+  setNet(h?.p ? { mix: h.p.yeo, cole: g?.p && coleArr ? coleArr[coleIdx(g.p.id)] : null,
+    basis: L(`按该点${h.dist ? `最近（${h.dist.toFixed(1)} mm）` : '所在'}的 Schaefer 400 分区`, `From the Schaefer 400 parcel ${h.dist ? `nearest to this point (${h.dist.toFixed(1)} mm)` : 'at this point'}`) }
+    : { none: L('这个位置 5 mm 内没有皮层分区，没有皮层网络归属。', 'No cortical parcel within 5 mm; no cortical network assignment.') }, box)
 }
 const yeoLine = yeo => yeo.flatMap(([k, pct], i) => [i ? L('、', ', ') : null, lk(dict.networks.yeo7[k], () => yeoView(k)), el('span', { class: 'pct' }, ` ${pct}%`)])
 const titleOf = v => v.type === 'term' ? v.term.name : v.type === 'coord' ? `(${fmt(v.raw)})`
@@ -1104,6 +1153,7 @@ function renderDetail() {
     b.title = L('返回上一个脑区', 'Back to the previous region')
   }
   syncBack3d()
+  setNet(null)
   if (!v) { draw(null); $('#hud3d').textContent = HUD3D; return }
   if (nav.length) {
     const chain = [...(base ? [base] : []), ...nav.slice(0, -1)]
@@ -1156,6 +1206,7 @@ const VIEWS = {
     rows.push([L('到皮层表面', 'To cortical surface'), L(`${near.dist.toFixed(1)} mm（最近顶点在${HEMI_NAME[near.hemi]}半球）`, `${near.dist.toFixed(1)} mm (nearest vertex in the ${HEMI_NAME[near.hemi]} hemisphere)`) + (near.dist > 8 ? L('，位置较深，3D 里皮层已设为半透明', '; deep location, so the cortex is shown as glass in 3D') : '')])
     box.append(kv(rows))
     const sb = sect(box, L('在各图谱里属于', 'In each atlas'), L('点名称查看该分区', 'click a name to open the parcel'), 'coordAt', true)
+    netAt(mm, box)                             // 不等其他图谱读完，先给出网络归属
     const hits = await lookup(mm)
     if (show.net) await cole()
     sb.append(kv(hits.filter(h => h.p).map(h => {
@@ -1195,6 +1246,9 @@ const VIEWS = {
           ids: a.parcels.filter(x => x.sect === p.sect).map(x => x.id) }) : null,
         lk(a.short + L(' 全部分区', ': all parcels'), atlasView(a))))
     }
+    setNet(p.yeo ? { mix: p.yeo, basis: L('Yeo 7 网络，按表面顶点重叠', 'Yeo 7 networks, by surface-vertex overlap') }
+      : { none: L('皮层下结构，没有皮层网络归属。', 'Subcortical structure; no cortical network assignment.') }, box)
+    if (a.net_url) cole().then(c => { if (c && netInfo && nav.at(-1) === v) setNet({ ...netInfo, cole: c[coleIdx(p.id)] }, box) })
     if (show.net) {
       const sb = sect(box, L('所属网络', 'Networks'), p.yeo ? `${dict.networks.yeo7[p.yeo[0][0]]} ${p.yeo[0][1]}%` : '', 'net')
       if (!p.yeo && !a.net_url) sb.append(el('div', { class: 'n' }, L('皮层下结构，没有皮层网络归属。', 'Subcortical structure; no cortical network assignment.')))
@@ -1220,6 +1274,8 @@ const VIEWS = {
     $('#hud3d').textContent = v.all ? HUD3D : `${v.title} · ${a.short}`
     box.append(el('h2', {}, v.title), el('div', { class: 'aka' }, v.sub ?? ''))
     if (v.all && a.note) box.append(el('div', { class: 'n' }, a.note))
+    if (!v.all) setNet({ mix: yeoMix(a, v.ids), basis: L('Yeo 7 网络，按表面顶点加权', 'Yeo 7 networks, weighted by surface vertices'),
+      none: L('这些分区没有皮层网络归属。', 'These parcels have no cortical network assignment.') }, box)
     if (v.cole) box.append(el('div', { class: 'chips', style: 'margin-top:8px' }, Object.entries(dict.networks.cole12).map(([n, name]) =>
       el('button', { class: 'chip' + (+n === v.cole ? ' on' : ''), onclick: () => { nav[nav.length - 1] = coleView(+n); renderDetail() } }, name))))
     sect(box, L(`${v.ids.length} 个分区`, `${v.ids.length} parcels`), L('点名称查看', 'click a name to open'), 'group', true)
@@ -1265,7 +1321,9 @@ const VIEWS = {
         el('div', { class: 't' }, el('span', { class: 'badge ' + d.type }, TYPE_NAME[d.type]), el('span', {}, title)),
         n === v.def ? [...sub.map(s => el('div', { class: 'n' }, s)), extra] :sub.slice(0, d.kind === 'sphere' ? 0 : 1).map(s => el('div', { class: 'n' }, s))))
     })
-    if (d.kind === 'sphere') { await profiles(box, null, null, d.center); return }
+    if (d.kind === 'sphere') { netAt(d.center, box); await profiles(box, null, null, d.center); return }
+    setNet({ mix: yeoMix(atlasById[d.atlas], idsFor(d, hemi)), basis: L('Yeo 7 网络，按表面顶点加权', 'Yeo 7 networks, weighted by surface vertices'),
+      none: L('皮层下结构，没有皮层网络归属。', 'Subcortical structure; no cortical network assignment.') }, box)
     if (show.net) {
       // 这个定义覆盖的皮层按 Yeo 7 网络的构成（各分区按表面顶点数加权）
       const a = atlasById[d.atlas], w = {}
