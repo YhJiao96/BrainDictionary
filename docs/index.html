@@ -1140,7 +1140,7 @@ async function pickAt(pk) {
   const head = el('div', { class: 'h' }, el('span', {}, el('span', { class: 'sw' }), `MNI (${fmt(mm)})`),
     el('button', { title: L('清除这个点', 'Clear this point'), onclick: clearPick }, '✕'))
   const rows = el('div', {}, el('div', { class: 'k' }, L('正在查各图谱…', 'Looking up the atlases…')))
-  box.replaceChildren(head, el('div', { class: 'k' }, L(`${HEMI_NAME[pk.hemi]}半球表面上的点；点分区名跳转`, `Point on the ${HEMI_NAME[pk.hemi]} hemisphere surface; click a parcel name to open it`)), rows)
+  box.replaceChildren(head, el('div', { class: 'k' }, L(`${HEMI_NAME[pk.hemi]}半球表面上的点；点分区名跳转，双击大脑直接跳到第一个`, `Point on the ${HEMI_NAME[pk.hemi]} hemisphere surface; click a parcel name to open it, or double-click the brain to open the first one`)), rows)
   box.hidden = false
   const hits = (await lookup(mm)).filter(h => h.p); if (my !== pickTok) return
   const yeo = hits.find(h => h.atlas.id === 'Schaefer400')?.p.yeo?.[0][0]
@@ -1160,12 +1160,18 @@ async function pickAt(pk) {
     pickOn = !pickOn
     $('#picksw button').classList.toggle('on', pickOn); cv.classList.toggle('picking', pickOn)
     if (!pickOn) clearPick()
-    else { $('#pickbox').replaceChildren(el('div', { class: 'k' }, L('单击大脑表面的任意一点（拖动仍是旋转）', 'Click any point on the brain surface (dragging still rotates)'))); $('#pickbox').hidden = false }
+    else { $('#pickbox').replaceChildren(el('div', { class: 'k' }, L('单击大脑表面的任意一点查看；双击直接跳到该处的分区（拖动仍是旋转）', 'Click any point on the brain surface to inspect it; double-click to open the parcel there (dragging still rotates)'))); $('#pickbox').hidden = false }
   })
   cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] })
   cv.addEventListener('pointerup', e => {
     if (!pickOn || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return
     const pk = pickVertex(e); if (pk) pickAt(pk)
+  })
+  cv.addEventListener('dblclick', async e => {          // 双击：直接跳到该点所属的分区（各图谱中排最前的一个，通常是 Harvard-Oxford 解剖分区）
+    if (!pickOn) return
+    const pk = pickVertex(e); if (!pk) return
+    const h = (await lookup(pk.mm)).find(x => x.p)
+    if (h) go(parcelView(h.atlas, h.p))
   })
 }
 const netAt = async (mm, box) => {           // 坐标 / 坐标球：取该点所在（或最近）的 Schaefer 400 分区
