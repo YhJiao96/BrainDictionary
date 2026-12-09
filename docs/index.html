@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<title>BrainDict — 脑区 / 坐标定位</title>
+<title>BrainDictionary — 脑区 / 坐标定位</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root {
@@ -212,7 +212,7 @@
 <body>
 <aside>
   <header>
-    <div class="top"><button id="backtop" class="backbtn" hidden></button><h1>BrainDict</h1></div>
+    <div class="top"><button id="backtop" class="backbtn" hidden></button><h1>BrainDictionary</h1></div>
     <textarea id="q" placeholder="粘贴文献里的一段话、脑区名或坐标。例如：left DLPFC (-38, 44, 26) and the sgACC"></textarea>
     <div class="row">
       <label>文中坐标</label>
@@ -305,7 +305,7 @@ const EN = LANG === 'en'
 const L = (zh, en) => EN ? en : zh
 document.documentElement.lang = LANG
 if (EN) {
-  document.title = 'BrainDict — locate brain regions and coordinates'
+  document.title = 'BrainDictionary — locate brain regions and coordinates'
   $('#q').placeholder = 'Paste a passage, a region name or a coordinate, e.g. left DLPFC (-38, 44, 26) and the sgACC'
   const set = (sel, texts) => document.querySelectorAll(sel).forEach((e, i) => { if (texts[i] != null) e.textContent = texts[i] })
   set('header .row label', ['Coordinates in', 'Hemisphere'])
@@ -1973,7 +1973,7 @@ const fbSend = el('button', { class: 'go', onclick: async () => {
   fbSend.disabled = true; fbMsg.textContent = L('正在提交…', 'Sending…')
   try {
     const r = await fetch(FB_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ access_key: FB_KEY, subject: '[BrainDict missing] ' + t.replace(/\s+/g, ' ').slice(0, 60), from_name: 'BrainDict feedback',
+      body: JSON.stringify({ access_key: FB_KEY, subject: '[BrainDictionary missing] ' + t.replace(/\s+/g, ' ').slice(0, 60), from_name: 'BrainDictionary feedback',
         text: t, where: w || '-', lang: LANG, botcheck: fbTrap.checked }) })
     if (!r.ok || !(await r.json()).success) throw new Error(r.status)
     fbLast = Date.now()

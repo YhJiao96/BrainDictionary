@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BrainDict：脑区术语词典 + mask。
+"""BrainDictionary：脑区术语词典 + mask。
 
     python scripts/braindict.py fetch            下载模板和图谱到 data/raw/（不入库）
     python scripts/braindict.py build            生成 docs/data/dictionary.json（词典；不含任何图谱数据）

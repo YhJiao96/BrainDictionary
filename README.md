@@ -1,6 +1,6 @@
-# BrainDict
+# BrainDictionary
 
-> **BrainDict — see where a brain region is while you read.** Paste a sentence from a paper, a region name or abbreviation (DLPFC, sgACC, BA46, 8Av) or an MNI/Talairach coordinate, and BrainDict shows it on a 3D brain and MNI slices, lists how different atlases define it, and draws the white-matter bundles connected to it. It runs entirely in the browser; nothing is installed or uploaded.
+> **BrainDictionary — see where a brain region is while you read.** Paste a sentence from a paper, a region name or abbreviation (DLPFC, sgACC, BA46, 8Av) or an MNI/Talairach coordinate, and BrainDictionary shows it on a 3D brain and MNI slices, lists how different atlases define it, and draws the white-matter bundles connected to it. It runs entirely in the browser; nothing is installed or uploaded.
 >
 > **Try it: <https://yhjiao96.github.io/BrainDict/?lang=en>** · [English README](README.en.md)
 
@@ -8,7 +8,7 @@
 
 **读文献时，随手看脑区在哪。**
 
-读到 “left DLPFC”、“8Av 区” 或 (−38, 44, 26)，不确定具体在哪？把这句话、脑区名或坐标粘进 BrainDict，就能在 3D 大脑和 MNI 切片上看到位置。
+读到 “left DLPFC”、“8Av 区” 或 (−38, 44, 26)，不确定具体在哪？把这句话、脑区名或坐标粘进 BrainDictionary，就能在 3D 大脑和 MNI 切片上看到位置。
 
 👉 在线使用：<https://yhjiao96.github.io/BrainDict/>（可以用 `?q=left%20DLPFC` 直接带上要查的文字）
 
@@ -27,7 +27,7 @@
 
 ## Chrome 插件
 
-在任意网页上划选文字 → 右键“在 BrainDict 中查看”（或按 Alt+B）→ 侧边栏里打开查看器。
+在任意网页上划选文字 → 右键“在 BrainDictionary 中查看”（或按 Alt+B）→ 侧边栏里打开查看器。
 
 安装（未上架应用商店，需手动加载）：
 
@@ -114,7 +114,7 @@ TemplateFlow，其余图谱来自各自的公开仓库（见下表）；标签�
   - `approx` 近似范围，附说明
   - `sphere` 文献坐标球，附出处
 
-**整理反馈**：网页上提交的“没识别出”反馈经 Web3Forms 发到开发者邮箱，标题以 `[BrainDict missing]` 开头；发送失败时读者可以改提带 `missing-term` 标签的 issue（模板在 [.github/ISSUE_TEMPLATE/missing-term.yml](.github/ISSUE_TEMPLATE/missing-term.yml)）。
+**整理反馈**：网页上提交的“没识别出”反馈经 Web3Forms 发到开发者邮箱，标题以 `[BrainDictionary missing]` 开头；发送失败时读者可以改提带 `missing-term` 标签的 issue（模板在 [.github/ISSUE_TEMPLATE/missing-term.yml](.github/ISSUE_TEMPLATE/missing-term.yml)）。
 定期在邮箱里按标题筛出来，并用 `gh issue list --label missing-term` 列出 issue，把该加的词写进 `terms.toml`，重新 `build`，然后关掉对应的 issue。
 
 图谱自带的名称会自动成为术语。加新术语只需要在 `terms.toml` 里加一段，然后重新 `build`；

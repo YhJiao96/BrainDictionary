@@ -1,17 +1,17 @@
 {
   "name": {
-    "message": "BrainDict — locate brain regions and coordinates"
+    "message": "BrainDictionary — locate brain regions and coordinates"
   },
   "description": {
     "message": "Select a brain region or coordinate in a paper: see it on a 3D brain with parcels, networks, tracts and a scalp projection."
   },
   "action": {
-    "message": "Open the BrainDict side panel"
+    "message": "Open the BrainDictionary side panel"
   },
   "command": {
-    "message": "Look up the selected text in BrainDict"
+    "message": "Look up the selected text in BrainDictionary"
   },
   "menu": {
-    "message": "Look up “%s” in BrainDict"
+    "message": "Look up “%s” in BrainDictionary"
   }
 }

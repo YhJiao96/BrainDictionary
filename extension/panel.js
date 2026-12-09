@@ -1,4 +1,4 @@
-// 侧边栏：里面嵌的是在线的 BrainDict 查看器。查看器加载好后会发来 ready，这时把待查的文字交给它；
+// 侧边栏：里面嵌的是在线的 BrainDictionary 查看器。查看器加载好后会发来 ready，这时把待查的文字交给它；
 // 之后每次右键 / 快捷键选了新文字，直接发过去，不重新加载 3D。
 const ORIGIN = 'https://yhjiao96.github.io'
 const frame = document.getElementById('viewer')

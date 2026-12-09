@@ -1,4 +1,4 @@
-// BrainDict 插件后台：右键菜单 / 快捷键 → 打开侧边栏，并把选中的文字交给侧边栏。
+// BrainDictionary 插件后台：右键菜单 / 快捷键 → 打开侧边栏，并把选中的文字交给侧边栏。
 // 文字只存在浏览器本地的 session 存储里，由侧边栏用 postMessage 交给查看器页面，不放进网址。
 
 chrome.runtime.onInstalled.addListener(() => {

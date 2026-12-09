@@ -1,10 +1,10 @@
-# BrainDict
+# BrainDictionary
 
 [中文](README.md) | English
 
 **See where a brain region is while you read.**
 
-Reading a paper and not sure where "left DLPFC", "area 8Av" or (−38, 44, 26) actually is? Paste the sentence, a region name or a coordinate into BrainDict and it shows the location on a 3D brain and on MNI slices.
+Reading a paper and not sure where "left DLPFC", "area 8Av" or (−38, 44, 26) actually is? Paste the sentence, a region name or a coordinate into BrainDictionary and it shows the location on a 3D brain and on MNI slices.
 
 👉 Use it online: <https://yhjiao96.github.io/BrainDict/?lang=en> (add `&q=left%20DLPFC` to open it with text already filled in)
 
@@ -23,7 +23,7 @@ The interface is available in Chinese and English. Use the 中文 / EN switch in
 
 ## Chrome extension
 
-Select text on any web page → right-click "View in BrainDict" (or press Alt+B) → the viewer opens in the side panel.
+Select text on any web page → right-click "View in BrainDictionary" (or press Alt+B) → the viewer opens in the side panel.
 
 Installation (not on the Chrome Web Store yet, so it has to be loaded by hand):
 
@@ -109,7 +109,7 @@ The original atlas is released under CC BY-SA 4.0 and this derived file keeps th
   - `approx` — an approximate extent, with a note
   - `sphere` — a sphere around a published coordinate, with its source
 
-**Triage of feedback**: "missed region" reports sent from the web page arrive by e-mail via Web3Forms, with subjects starting `[BrainDict missing]`; if sending fails, readers can open an issue labelled `missing-term` instead (template: [.github/ISSUE_TEMPLATE/missing-term.yml](.github/ISSUE_TEMPLATE/missing-term.yml)).
+**Triage of feedback**: "missed region" reports sent from the web page arrive by e-mail via Web3Forms, with subjects starting `[BrainDictionary missing]`; if sending fails, readers can open an issue labelled `missing-term` instead (template: [.github/ISSUE_TEMPLATE/missing-term.yml](.github/ISSUE_TEMPLATE/missing-term.yml)).
 Filter the e-mails by subject and list the issues with `gh issue list --label missing-term`, add what is needed to `terms.toml`, run `build` again and close the issues.
 
 Names that come with an atlas become terms automatically. To add a term, add an entry to `terms.toml` and run `build` again;

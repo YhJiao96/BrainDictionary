@@ -1,17 +1,17 @@
 {
   "name": {
-    "message": "BrainDict — 脑区 / 坐标定位"
+    "message": "BrainDictionary — 脑区 / 坐标定位"
   },
   "description": {
     "message": "划选文献里的脑区名或坐标，在侧边栏的 3D 大脑上查看位置、所属分区和网络，追踪相连的纤维束及其终点，并可把靶点投到头皮上。"
   },
   "action": {
-    "message": "打开 BrainDict 侧边栏"
+    "message": "打开 BrainDictionary 侧边栏"
   },
   "command": {
-    "message": "在 BrainDict 中查看选中的文字"
+    "message": "在 BrainDictionary 中查看选中的文字"
   },
   "menu": {
-    "message": "在 BrainDict 中查看 “%s”"
+    "message": "在 BrainDictionary 中查看 “%s”"
   }
 }
