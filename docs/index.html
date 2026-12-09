@@ -99,6 +99,8 @@
   .menu .mi:hover { background: #fff7ed; color: var(--accent); }
   #ctx3d { position: fixed; z-index: 20; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 4px 14px #0003; }
   #ctx3d[hidden] { display: none; }
+  #ctx3d hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+  #ctx3d .mh { font-size: 11px; color: var(--muted); padding: 2px 6px; }
   #back3d { position: absolute; right: 12px; top: 46px; z-index: 3; font-size: 13px; padding: 5px 12px; box-shadow: 0 1px 3px #0003; }
   #back3d[hidden] { display: none; }
   body.compact #back3d { top: 64px; right: 6px; font-size: 12px; padding: 3px 9px; }
@@ -1176,16 +1178,54 @@ addEventListener('click', e => { for (const m of [$('#dispmenu'), $('#expmenu')]
     [L('复制 3D + 切片 + 标题', 'Copy 3D + slices + caption'), () => copy(true)],
   ]
   const ctx = $('#ctx3d'), close = () => { ctx.hidden = true; $('#expmenu').open = false }
-  for (const box of [$('#expmenu .menu'), ctx]) box.append(...CMDS.map(([t, f]) => el('button', { class: 'mi', onclick: () => { close(); f() } }, t)))
+  const item = (t, f, tip) => el('button', { class: 'mi', title: tip ?? '', onclick: () => { close(); f() } }, t)
+  $('#expmenu .menu').append(...CMDS.map(([t, f]) => item(t, f)))
+  // 右键菜单的内容每次打开时现排：这一点是什么、返回 / 恢复默认、常用显示开关、出图、重新加载
+  const isOn = sel => $(sel).classList.contains('on')
+  const setSeg = (id, v) => { const b = $(`${id} [data-v=${v}]`); if (!b.classList.contains('on')) b.click() }
+  const resetView = () => { nv3.scene.volScaleMultiplier = 1; view = 'auto'; for (const b of $('#views').children) b.classList.toggle('on', b.dataset.v === 'auto'); applyView('auto', lastFocus); nv3.drawScene() }
+  function resetAll() {
+    setSeg('#xray', 'auto'); setSeg('#modelsw', 'std'); setSeg('#scalpsw', 'off'); setSeg('#tractsw', 'off'); setSeg('#slicesw', compact ? 'off' : 'on')
+    if (hemiMode !== 'auto') $('#hemi [data-v=auto]').click()
+    if (pickOn) $('#picksw').click()
+    clearPick(); resetView()
+  }
+  function reload() {                       // 输入框里的文字留在本地带过去，不放进网址
+    try { sessionStorage.setItem('bd.q', $('#q').value) } catch {}
+    const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u)
+  }
+  function fillCtx(e) {
+    const pk = pickVertex(e), step = viewStep(), sep = () => el('hr'), tick = (on, t) => (on ? '✓ ' : '　 ') + t
+    ctx.replaceChildren(...[
+      pk && el('div', { class: 'mh' }, `MNI (${fmt(pk.mm)}) · ${HEMI_NAME[pk.hemi]}`),
+      pk && item(L('这一点属于哪个分区', 'Which parcels contain this point'), () => pickAt(pk)),
+      pk && item(L('复制这一点的 MNI 坐标', 'Copy this MNI coordinate'), () => navigator.clipboard.writeText(fmt(pk.mm)).then(() => flash(L('已复制坐标', 'Coordinate copied')), () => flash(`MNI (${fmt(pk.mm)})`))),
+      pk && sep(),
+      step && item(L('← 返回上一步', '← Step back'), () => step.run(), step.tip),
+      item(L('恢复默认视角', 'Reset the view'), resetView, L('回到自动视角和原始缩放', 'Back to the automatic view and the original zoom')),
+      item(L('恢复全部默认显示设置', 'Reset all display settings'), resetAll, L('视角、皮层、表面、头皮、切片、纤维束、半球、点选都回到默认', 'View, cortex, surface, scalp, slices, tracts, hemisphere and picking back to their defaults')),
+      sep(),
+      item(tick(tractOn, L('纤维束追踪', 'Tract tracing')), () => setSeg('#tractsw', tractOn ? 'off' : 'on')),
+      item(tick(hemiMode === 'B', L('双侧显示', 'Both sides')), () => $('#bothsw').click()),
+      item(tick(glass === 'glass', L('皮层半透明', 'Glass cortex')), () => setSeg('#xray', glass === 'glass' ? 'auto' : 'glass')),
+      item(tick(isOn('#scalpsw [data-v=on]'), L('头皮', 'Scalp')), () => setSeg('#scalpsw', isOn('#scalpsw [data-v=on]') ? 'off' : 'on')),
+      item(tick(!document.body.classList.contains('noslices'), L('切片', 'Slices')), () => setSeg('#slicesw', document.body.classList.contains('noslices') ? 'on' : 'off')),
+      sep(),
+      ...CMDS.slice(0, 3).map(([t, f]) => item(t, f)),
+      sep(),
+      item(L('重新加载页面（保留输入的文字）', 'Reload the page (keeps your text)'), reload),
+    ].filter(Boolean))
+  }
   // 右键菜单：只在“点一下”时出现；按住右键拖动仍然交给 3D 视图
   const cv = $('#gl3d'); let rdown = null
   cv.addEventListener('pointerdown', e => { if (e.button === 2 || e.ctrlKey) rdown = [e.clientX, e.clientY] }, true)
   cv.addEventListener('contextmenu', e => {
     e.preventDefault()
     if (rdown && Math.hypot(e.clientX - rdown[0], e.clientY - rdown[1]) > 4) return
+    fillCtx(e)
     ctx.hidden = false
     ctx.style.left = Math.min(e.clientX, innerWidth - ctx.offsetWidth - 8) + 'px'
-    ctx.style.top = Math.min(e.clientY, innerHeight - ctx.offsetHeight - 8) + 'px'
+    ctx.style.top = Math.max(4, Math.min(e.clientY, innerHeight - ctx.offsetHeight - 8)) + 'px'
   })
   addEventListener('pointerdown', e => { if (!ctx.hidden && !ctx.contains(e.target)) ctx.hidden = true }, true)
   addEventListener('keydown', e => { if (e.key === 'Escape') ctx.hidden = true })
