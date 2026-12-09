@@ -1073,6 +1073,9 @@ function yeoView(k) {
   const a = atlasById.Schaefer400
   return { type: 'group', title: name, sub: L('Yeo 7 网络（Schaefer 400 分区）', 'Yeo 7 networks (Schaefer 400 parcels)'), atlas: a.id, ids: a.parcels.filter(p => p.yeo?.[0][0] === k).map(p => p.id) }
 }
+const yeo17View = k => ({ type: 'group', title: L(`${YEO17_NAME[k]} 网络`, `${YEO17_NAME[k]} network`), yeo17: k, atlas: 'Schaefer400',
+  sub: L('Yeo 17 网络之一（Schaefer 400 分区的 17 网络归属）', 'One of the Yeo 17 networks (17-network assignment of the Schaefer 400 parcels)'),
+  ids: atlasById.Schaefer400.parcels.filter(p => p.yeo17?.[0][0] === k).map(p => p.id) })
 // 3D 图右上角的网络占比条：只在没开纤维束追踪时显示，强调当前区域属于哪个网络
 const YEO_COL = { Vis: '#781286', SomMot: '#4682b4', DorsAttn: '#00760e', SalVentAttn: '#c43afa', Limbic: '#dcf8a4', Cont: '#e69422', Default: '#cd3e4e' }
 const YEO17_NAME = { VisCent: 'Visual central', VisPeri: 'Visual peripheral', SomMotA: 'Somatomotor A', SomMotB: 'Somatomotor B', DorsAttnA: 'Dorsal attention A', DorsAttnB: 'Dorsal attention B',
@@ -1104,7 +1107,7 @@ function renderNet() {
   const mix = norm(I.mix), mix17 = norm(I.mix17)
   if (mix.length) bars(L('Yeo 7 网络', 'Yeo 7 networks'), mix, YEO_COL, k => lk(short(k), () => yeoView(k)))
   else body.append(el('div', { class: 'k' }, I.none ?? L('没有皮层网络归属。', 'No cortical network assignment.')))
-  if (mix17.length) bars(L('Yeo 17 网络', 'Yeo 17 networks'), mix17, dict.networks.yeo17, k => el('span', {}, YEO17_NAME[k] ?? k))
+  if (mix17.length) bars(L('Yeo 17 网络', 'Yeo 17 networks'), mix17, dict.networks.yeo17, k => lk(YEO17_NAME[k] ?? k, () => yeo17View(k)))
   if (I.cole) body.append(el('div', { class: 'k' }, 'Cole-Anticevic: ', lk(dict.networks.cole12[I.cole], () => coleView(I.cole))))
   if (mix.length && I.basis) body.append(el('div', { class: 'k' }, I.basis))
   const head = mix.length ? L('网络归属：', 'Network: ') + `${short(mix[0][0])} ${Math.round(mix[0][1])}%` : L('网络归属：无', 'Network: none')
@@ -1369,6 +1372,8 @@ const VIEWS = {
     if (v.all && a.note) box.append(el('div', { class: 'n' }, a.note))
     if (!v.all) setNet({ mix: yeoMix(a, v.ids), mix17: yeoMix(a, v.ids, 'yeo17'), basis: L('按表面顶点加权；网络标签取自 Schaefer 400 分区', 'Weighted by surface vertices; network labels from the Schaefer 400 parcellations'),
       none: L('这些分区没有皮层网络归属。', 'These parcels have no cortical network assignment.') }, box)
+    if (v.yeo17) box.append(el('div', { class: 'chips', style: 'margin-top:8px' }, Object.keys(dict.networks.yeo17).map(k =>
+      el('button', { class: 'chip' + (k === v.yeo17 ? ' on' : ''), onclick: () => { nav[nav.length - 1] = yeo17View(k); renderDetail() } }, YEO17_NAME[k]))))
     if (v.cole) box.append(el('div', { class: 'chips', style: 'margin-top:8px' }, Object.entries(dict.networks.cole12).map(([n, name]) =>
       el('button', { class: 'chip' + (+n === v.cole ? ' on' : ''), onclick: () => { nav[nav.length - 1] = coleView(+n); renderDetail() } }, name))))
     sect(box, L(`${v.ids.length} 个分区`, `${v.ids.length} parcels`), L('点名称查看', 'click a name to open'), 'group', true)
