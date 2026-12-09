@@ -12,7 +12,7 @@
 
 👉 在线使用：<https://yhjiao96.github.io/BrainDictionary/>（可以用 `?q=left%20DLPFC` 直接带上要查的文字）
 
-主站或图谱数据源打不开时，可以试镜像：<https://braindictionary-mirror.yihjiao.workers.dev/>（内容与主站相同，图谱数据经该站转发；更新可能比主站稍晚）。
+主站或图谱数据源打不开时，可以试镜像：<https://braindictionary-mirror.netlify.app/>（内容与主站相同，图谱数据经该站转发；更新可能比主站稍晚）。
 
 - **识别文字里的脑区名、缩写和坐标**：DLPFC、sgACC、BA46、8Av 等 HCP-MMP 分区，MNI 或 Talairach 坐标。
 - **并列显示各种定义**：10 个图谱（Harvard-Oxford、Schaefer、HCP-MMP、Brainnetome、Brodmann、Julich-Brain、Melbourne 皮层下、小脑、丘脑核团）加文献靶点坐标，约 1700 个分区、680 个术语；每个定义都能导出 mask。

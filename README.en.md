@@ -8,7 +8,7 @@ Reading a paper and not sure where "left DLPFC", "area 8Av" or (−38, 44, 26) a
 
 👉 Use it online: <https://yhjiao96.github.io/BrainDictionary/?lang=en> (add `&q=left%20DLPFC` to open it with text already filled in)
 
-If the main site or the atlas data sources are unreachable from your network, try the mirror: <https://braindictionary-mirror.yihjiao.workers.dev/?lang=en> (same content, with atlas data relayed through that site; it may lag slightly behind the main site).
+If the main site or the atlas data sources are unreachable from your network, try the mirror: <https://braindictionary-mirror.netlify.app/?lang=en> (same content, with atlas data relayed through that site; it may lag slightly behind the main site).
 
 - **Recognises names, abbreviations and coordinates in pasted text**: DLPFC, sgACC, BA46, HCP-MMP areas such as 8Av, MNI or Talairach coordinates.
 - **Shows every definition side by side**: 10 atlases (Harvard-Oxford, Schaefer, HCP-MMP, Brainnetome, Brodmann, Julich-Brain, Melbourne subcortex, cerebellum, thalamic nuclei) plus published target coordinates — about 1,700 parcels and 680 terms; every definition can be exported as a mask.
