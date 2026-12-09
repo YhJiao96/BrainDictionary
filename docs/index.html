@@ -95,6 +95,11 @@
   .tools details[open] summary { background: var(--ink); color: #fff; }
   .tools details .menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
                     background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-shadow: 0 4px 14px #0002; }
+  .tools:has(details[open]) { z-index: 6; }               /* 打开的菜单盖在右侧面板和左下角说明之上 */
+  /* 紧凑布局（窄窗口、插件侧边栏）：菜单横跨整个工具栏宽度，不会伸出右边 */
+  body.compact .tools details { position: static; }
+  body.compact .tools details .menu { left: 0; right: 0; }
+  body.compact .menu .mi { white-space: normal; }
   .menu .mi { border: 0; background: none; padding: 3px 6px; border-radius: 5px; font: inherit; font-size: 12px; color: var(--ink); cursor: pointer; white-space: nowrap; text-align: left; align-self: stretch; }
   .menu .mi:hover { background: #fff7ed; color: var(--accent); }
   #ctx3d { position: fixed; z-index: 20; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 4px 14px #0003; }
