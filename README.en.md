@@ -40,7 +40,7 @@ Notes:
 - The first time it opens, about 11 MB of templates are downloaded; selecting new text afterwards does not reload the 3D view.
 - For local PDFs (`file://`), turn on "Allow access to file URLs" in the extension's details. The keyboard shortcut cannot read the selection in Chrome's built-in PDF viewer; use the context menu there.
 - The website uses the same compact layout in narrow windows (width < 760 px) or with `?compact=1`.
-- Current extension version: 0.3.0. New features of the website need no reinstall; only when the extension's own files change (the version number changes) do you need to update it as described above.
+- Current extension version: 0.3.1 (0.3.0 and earlier were called BrainDict and keep working). New features of the website need no reinstall; only when the extension's own files change (the version number changes) do you need to update it as described above.
 
 ## Running locally
 
