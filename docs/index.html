@@ -941,27 +941,66 @@ const tractMeta = await fetch('data/tracts.json').then(r => r.json()).catch(() =
 const tractEntries = {}, tractIndex = []
 if (tractMeta) {
   const FAMILY = ['Cingulum', 'Corticopontine Tract', 'Corticostriatal Tract', 'Thalamic Radiation', 'Superior Longitudinal Fasciculus']
+  // 每条束：英文别名和缩写在前，中文名在后；第一个中文名用作界面上的中文名称。
+  // 中文别名里的连字符和空格都按“可有可无”匹配（齿状核-红核-丘脑束 = 齿状核红核丘脑束，上纵束 II = 上纵束II）。
   const ALIAS = {
-    'Arcuate Fasciculus': ['arcuate', '弓状束'], 'Uncinate Fasciculus': ['uncinate', 'UF', '钩束'],
-    'Inferior Fronto-Occipital Fasciculus': ['IFOF', 'inferior frontooccipital fasciculus', '下额枕束'], 'Inferior Longitudinal Fasciculus': ['ILF', '下纵束'],
-    'Superior Longitudinal Fasciculus': ['SLF', '上纵束'], 'Superior Longitudinal Fasciculus I': ['SLF I', 'SLF1', 'SLF-I'],
-    'Superior Longitudinal Fasciculus II': ['SLF II', 'SLF2', 'SLF-II'], 'Superior Longitudinal Fasciculus III': ['SLF III', 'SLF3', 'SLF-III'],
-    'Middle Longitudinal Fasciculus': ['MdLF', '中纵束'], 'Frontal Aslant Tract': ['frontal aslant', '额斜束'], 'Parietal Aslant Tract': ['parietal aslant'],
-    'Vertical Occipital Fasciculus': ['VOF'], 'Extreme Capsule': ['最外囊'], 'Corpus Callosum': ['callosal fibers', 'callosal fibres', '胼胝体'],
-    'Anterior Commissure': ['前连合'], 'Fornix': ['穹窿', '穹隆'], 'Corticospinal Tract': ['CST', 'corticospinal', 'pyramidal tract', '皮质脊髓束', '锥体束'],
-    'Optic Radiation': ['视辐射'], 'Acoustic Radiation': ['auditory radiation', '听辐射'], 'Thalamic Radiation': ['丘脑辐射'],
-    'Thalamic Radiation (Anterior)': ['anterior thalamic radiation', 'ATR', '丘脑前辐射'], 'Thalamic Radiation (Posterior)': ['posterior thalamic radiation', '丘脑后辐射'],
-    'Thalamic Radiation (Superior)': ['superior thalamic radiation', '丘脑上辐射'], 'Cingulum': ['cingulum bundle', '扣带束'],
-    'Corticobulbar Tract': ['corticobulbar', '皮质延髓束'], 'Corticopontine Tract': ['corticopontine', '皮质脑桥束'], 'Corticostriatal Tract': ['corticostriatal'],
-    'Medial Lemniscus': ['内侧丘系'], 'Dentatorubrothalamic Tract': ['DRTT', 'dentato-rubro-thalamic tract'], 'Reticulospinal Tract': ['reticulospinal'],
-    'Middle Cerebellar Peduncle': ['MCP', '小脑中脚'], 'Superior Cerebellar Peduncle': ['SCP', '小脑上脚'], 'Inferior Cerebellar Peduncle': ['ICP', '小脑下脚'],
+    // 联络纤维
+    'Arcuate Fasciculus': ['arcuate', '弓状束', '弓形束', '弓状纤维束'],
+    'Uncinate Fasciculus': ['uncinate', 'UF', '钩束', '钩状束'],
+    'Inferior Fronto-Occipital Fasciculus': ['IFOF', 'inferior frontooccipital fasciculus', '下额枕束', '额枕下束', '下枕额束', '枕额下束'],
+    'Inferior Longitudinal Fasciculus': ['ILF', '下纵束'],
+    'Superior Longitudinal Fasciculus': ['SLF', '上纵束'],
+    'Superior Longitudinal Fasciculus I': ['SLF I', 'SLF1', 'SLF-I', '上纵束 I', '上纵束 Ⅰ', '上纵束 1', '上纵束第一支', '上纵束第 1 支'],
+    'Superior Longitudinal Fasciculus II': ['SLF II', 'SLF2', 'SLF-II', '上纵束 II', '上纵束 Ⅱ', '上纵束 2', '上纵束第二支', '上纵束第 2 支'],
+    'Superior Longitudinal Fasciculus III': ['SLF III', 'SLF3', 'SLF-III', '上纵束 III', '上纵束 Ⅲ', '上纵束 3', '上纵束第三支', '上纵束第 3 支'],
+    'Middle Longitudinal Fasciculus': ['MdLF', '中纵束'],
+    'Frontal Aslant Tract': ['frontal aslant', '额斜束', '额叶斜束'],
+    'Parietal Aslant Tract': ['parietal aslant', '顶斜束', '顶叶斜束'],
+    'Vertical Occipital Fasciculus': ['VOF', '垂直枕束', '枕垂直束', '枕叶垂直束'],
+    'Extreme Capsule': ['最外囊'],
+    'Cingulum': ['cingulum bundle', '扣带束', '扣带纤维束'],
+    'Cingulum (Frontal–Parahippocampal)': ['扣带束（额–海马旁段）'],
+    'Cingulum (Frontal–Parietal)': ['扣带束（额–顶段）'],
+    'Cingulum (Parahippocampal)': ['扣带束（海马旁段）', '海马旁扣带束', '扣带束海马旁部', '扣带束海马部'],
+    'Cingulum (Parahippocampal–Parietal)': ['扣带束（海马旁–顶段）'],
+    'Cingulum (Parolfactory)': ['扣带束（旁嗅段）'],
+    // 连合纤维
+    'Corpus Callosum': ['callosal fibers', 'callosal fibres', '胼胝体'],
+    'Anterior Commissure': ['前连合', '前联合'],
+    // 投射纤维
+    'Fornix': ['穹窿', '穹隆'],
+    'Corticospinal Tract': ['CST', 'corticospinal', 'pyramidal tract', '皮质脊髓束', '皮层脊髓束', '锥体束'],
+    'Corticobulbar Tract': ['corticobulbar', 'corticonuclear tract', '皮质延髓束', '皮层延髓束', '皮质核束', '皮质脑干束', '皮层脑干束'],
+    'Corticopontine Tract': ['corticopontine', '皮质脑桥束', '皮层脑桥束', '皮质桥束'],
+    'Corticopontine Tract (Frontal)': ['frontopontine tract', '额桥束', '额脑桥束'],
+    'Corticopontine Tract (Parietal)': ['parietopontine tract', '顶桥束', '顶脑桥束'],
+    'Corticopontine Tract (Occipital)': ['occipitopontine tract', '枕桥束', '枕脑桥束'],
+    'Corticostriatal Tract': ['corticostriatal', '皮质纹状体束', '皮层纹状体束', '皮质纹状体纤维', '皮层纹状体纤维'],
+    'Corticostriatal Tract (Anterior)': ['皮质纹状体束（前部）'],
+    'Corticostriatal Tract (Posterior)': ['皮质纹状体束（后部）'],
+    'Corticostriatal Tract (Superior)': ['皮质纹状体束（上部）'],
+    'Thalamic Radiation': ['丘脑辐射', '丘脑放射'],
+    'Thalamic Radiation (Anterior)': ['anterior thalamic radiation', 'ATR', '丘脑前辐射', '前丘脑辐射', '丘脑前放射', '前丘脑放射'],
+    'Thalamic Radiation (Posterior)': ['posterior thalamic radiation', '丘脑后辐射', '后丘脑辐射', '丘脑后放射', '后丘脑放射'],
+    'Thalamic Radiation (Superior)': ['superior thalamic radiation', '丘脑上辐射', '上丘脑辐射', '丘脑上放射', '上丘脑放射'],
+    'Optic Radiation': ['geniculocalcarine tract', '视辐射', '视放射', '膝距束', '膝状体距状束'],
+    'Acoustic Radiation': ['auditory radiation', '听辐射', '听放射'],
+    'Medial Lemniscus': ['内侧丘系'],
+    'Dentatorubrothalamic Tract': ['DRTT', 'dentato-rubro-thalamic tract', '齿状核-红核-丘脑束', '齿状-红核-丘脑束'],
+    'Reticulospinal Tract': ['reticulospinal', '网状脊髓束'],
+    // 小脑脚
+    'Middle Cerebellar Peduncle': ['MCP', 'brachium pontis', '小脑中脚', '脑桥臂'],
+    'Superior Cerebellar Peduncle': ['SCP', 'brachium conjunctivum', '小脑上脚', '结合臂'],
+    'Inferior Cerebellar Peduncle': ['ICP', 'restiform body', '小脑下脚', '绳状体'],
   }
   for (const n of new Set(tractMeta.bundles.map(b => b.name))) if (!['Cerebellum', 'Vermis'].includes(n)) tractEntries[n] = { name: n, match: b => b.name === n }
   for (const f of FAMILY) tractEntries[f] = { name: f, family: true, match: b => b.name === f || b.name.startsWith(f + ' ') }
+  const isAscii = a => /^[\x00-\x7f–]+$/.test(a)
+  for (const e of Object.values(tractEntries)) e.zh = (ALIAS[e.name] ?? []).find(a => !isAscii(a)) ?? null
   for (const e of Object.values(tractEntries)) for (const a of new Set([e.name, ...(ALIAS[e.name] ?? [])])) {
-    const ascii = /^[\x00-\x7f–]+$/.test(a), abbr = /^[A-Z][A-Za-z]{1,4}(?:[ -]?[I1-3]+)?$/.test(a) && a.length <= 7 && a !== 'Fornix'
+    const ascii = isAscii(a), abbr = /^[A-Z][A-Za-z]{1,4}(?:[ -]?[I1-3]+)?$/.test(a) && a.length <= 7 && a !== 'Fornix'
     const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[–-]/g, '[\\s–-]*').replace(/\s+/g, '[\\s-]+').replace(/fasciculus$/i, 'fascicul(?:us|i)')
-    tractIndex.push({ entry: e, alias: a, re: new RegExp(ascii ? `(?<![A-Za-z0-9])${esc}(?:e?s)?(?![A-Za-z0-9])` : esc, abbr ? 'g' : 'gi') })
+    tractIndex.push({ entry: e, alias: a, re: new RegExp(ascii ? `(?<![A-Za-z0-9])${esc}(?:e?s)?(?![A-Za-z0-9])` : esc.replaceAll('[\\s-]+', '\\s*') + (/[A-Za-z0-9]$/.test(a) ? '(?![A-Za-z0-9])' : ''), abbr ? 'g' : 'gi') })
   }
   tractIndex.sort((a, b) => b.alias.length - a.alias.length)
 }
@@ -1390,7 +1429,7 @@ const VIEWS = {
     if (!box.isConnected) return
     const side = hemi !== 'B' ? L(`（${HEMI_NAME[hemi]}侧）`, ` (${HEMI_NAME[hemi]})`) : ''
     $('#hud3d').textContent = e.name + side + L(' · 纤维束', ' · tract')
-    box.append(el('h2', {}, e.name, side))
+    box.append(el('h2', {}, e.name, !EN && e.zh ? ` ${e.zh}` : null, side))
     const aka = el('div', { class: 'aka' }, L('白质纤维束', 'White-matter tract')); box.append(aka)
     const wait = el('div', { class: 'n' }, L('正在读取纤维束图谱…', 'Loading the tract atlas…')); box.append(wait)
     const T = await loadTracts()
