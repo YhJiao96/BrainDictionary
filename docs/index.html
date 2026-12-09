@@ -936,6 +936,35 @@ for (const t of dict.terms) for (const a of t.weak ?? []) {
   weakIndex.push({ term: t, alias: a, weak: true, digits: /^\d+$/.test(a), re: new RegExp(`(?<![A-Za-z0-9./-])${esc}(?![A-Za-z0-9/-]|\\.\\d)`, 'g') })
 }
 weakIndex.sort((a, b) => b.alias.length - a.alias.length)
+// 纤维束名称（HCP-1065 图谱的 77 条束）：全名、常见缩写和中文名 → 一条束或一族束（如 Cingulum 的 5 段）
+const tractMeta = await fetch('data/tracts.json').then(r => r.json()).catch(() => null)
+const tractEntries = {}, tractIndex = []
+if (tractMeta) {
+  const FAMILY = ['Cingulum', 'Corticopontine Tract', 'Corticostriatal Tract', 'Thalamic Radiation', 'Superior Longitudinal Fasciculus']
+  const ALIAS = {
+    'Arcuate Fasciculus': ['arcuate', '弓状束'], 'Uncinate Fasciculus': ['uncinate', 'UF', '钩束'],
+    'Inferior Fronto-Occipital Fasciculus': ['IFOF', 'inferior frontooccipital fasciculus', '下额枕束'], 'Inferior Longitudinal Fasciculus': ['ILF', '下纵束'],
+    'Superior Longitudinal Fasciculus': ['SLF', '上纵束'], 'Superior Longitudinal Fasciculus I': ['SLF I', 'SLF1', 'SLF-I'],
+    'Superior Longitudinal Fasciculus II': ['SLF II', 'SLF2', 'SLF-II'], 'Superior Longitudinal Fasciculus III': ['SLF III', 'SLF3', 'SLF-III'],
+    'Middle Longitudinal Fasciculus': ['MdLF', '中纵束'], 'Frontal Aslant Tract': ['frontal aslant', '额斜束'], 'Parietal Aslant Tract': ['parietal aslant'],
+    'Vertical Occipital Fasciculus': ['VOF'], 'Extreme Capsule': ['最外囊'], 'Corpus Callosum': ['callosal fibers', 'callosal fibres', '胼胝体'],
+    'Anterior Commissure': ['前连合'], 'Fornix': ['穹窿', '穹隆'], 'Corticospinal Tract': ['CST', 'corticospinal', 'pyramidal tract', '皮质脊髓束', '锥体束'],
+    'Optic Radiation': ['视辐射'], 'Acoustic Radiation': ['auditory radiation', '听辐射'], 'Thalamic Radiation': ['丘脑辐射'],
+    'Thalamic Radiation (Anterior)': ['anterior thalamic radiation', 'ATR', '丘脑前辐射'], 'Thalamic Radiation (Posterior)': ['posterior thalamic radiation', '丘脑后辐射'],
+    'Thalamic Radiation (Superior)': ['superior thalamic radiation', '丘脑上辐射'], 'Cingulum': ['cingulum bundle', '扣带束'],
+    'Corticobulbar Tract': ['corticobulbar', '皮质延髓束'], 'Corticopontine Tract': ['corticopontine', '皮质脑桥束'], 'Corticostriatal Tract': ['corticostriatal'],
+    'Medial Lemniscus': ['内侧丘系'], 'Dentatorubrothalamic Tract': ['DRTT', 'dentato-rubro-thalamic tract'], 'Reticulospinal Tract': ['reticulospinal'],
+    'Middle Cerebellar Peduncle': ['MCP', '小脑中脚'], 'Superior Cerebellar Peduncle': ['SCP', '小脑上脚'], 'Inferior Cerebellar Peduncle': ['ICP', '小脑下脚'],
+  }
+  for (const n of new Set(tractMeta.bundles.map(b => b.name))) if (!['Cerebellum', 'Vermis'].includes(n)) tractEntries[n] = { name: n, match: b => b.name === n }
+  for (const f of FAMILY) tractEntries[f] = { name: f, family: true, match: b => b.name === f || b.name.startsWith(f + ' ') }
+  for (const e of Object.values(tractEntries)) for (const a of new Set([e.name, ...(ALIAS[e.name] ?? [])])) {
+    const ascii = /^[\x00-\x7f–]+$/.test(a), abbr = /^[A-Z][A-Za-z]{1,4}(?:[ -]?[I1-3]+)?$/.test(a) && a.length <= 7 && a !== 'Fornix'
+    const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[–-]/g, '[\\s–-]*').replace(/\s+/g, '[\\s-]+').replace(/fasciculus$/i, 'fascicul(?:us|i)')
+    tractIndex.push({ entry: e, alias: a, re: new RegExp(ascii ? `(?<![A-Za-z0-9])${esc}(?:e?s)?(?![A-Za-z0-9])` : esc, abbr ? 'g' : 'gi') })
+  }
+  tractIndex.sort((a, b) => b.alias.length - a.alias.length)
+}
 const HEMI_BEFORE = /(left|right|bilateral|lh|rh|\bl\.?|\br\.?|左侧?|右侧?|双侧)[\s-]*$/i
 
 function parse(text) {
@@ -950,6 +979,12 @@ function parse(text) {
   }
   // 纯数字的弱别名只在输入很短（像是在查一个名称）时才匹配，否则一段文字里的每个数字都会被当成分区
   const short = s.trim().length <= 40
+  const hemiAt = i => { const h = HEMI_BEFORE.exec(s.slice(Math.max(0, i - 12), i))?.[1]?.toLowerCase(); return !h ? null : /^(left|lh|l\.?|左)/.test(h) ? 'L' : /^(right|rh|r\.?|右)/.test(h) ? 'R' : 'B' }
+  for (const { entry, re } of tractIndex) for (const m of s.matchAll(re)) {      // 纤维束名称先于脑区名称（名称更长、更具体）
+    if (!free(m.index, m.index + m[0].length)) continue
+    used.push([m.index, m.index + m[0].length])
+    items.push({ kind: 'tract', pos: m.index, entry, hemi: hemiAt(m.index), text: m[0] })
+  }
   for (const { term, alias, re, weak, digits } of [...aliasIndex, ...weakIndex]) for (const m of s.matchAll(re)) {
     if (digits && !short) continue
     if (!free(m.index, m.index + m[0].length)) continue
@@ -963,6 +998,7 @@ function parse(text) {
   const seen = new Set()
   return items.filter(it => {
     if (it.kind === 'coord') return seen.has('c' + it.raw) ? false : seen.add('c' + it.raw)
+    if (it.kind === 'tract') { const k = 't' + it.entry.name + (it.hemi ?? ''); return seen.has(k) ? false : seen.add(k) }
     // 没写半球的重复出现（如括号里的缩写）并入前面那一次
     if (seen.has(it.term.id + (it.hemi ?? '')) || (!it.hemi && seen.has(it.term.id))) return false
     seen.add(it.term.id); seen.add(it.term.id + (it.hemi ?? ''))
@@ -1246,10 +1282,13 @@ const yeoLine = yeo => yeo.flatMap(([k, pct], i) => [i ? L('、', ', ') : null, 
 const titleOf = v => v.type === 'term' ? v.term.name : v.type === 'coord' ? `(${fmt(v.raw)})`
   : v.type === 'parcel' ? atlasById[v.atlas].byId[v.id].name : v.title
 
+const tractViewOf = (entry, hemi) => ({ type: 'tract', title: entry.name, entry, hemi: hemi ?? null })
+let tractView = null                         // 正在显示整条纤维束的页面（此时流线不归“纤维束追踪”面板管）
 function baseView() {
   const it = items[active]
   if (!it) return null
   if (it.kind === 'coord') return { type: 'coord', raw: it.raw, mni: it.mni }
+  if (it.kind === 'tract') return it.view ??= tractViewOf(it.entry, it.hemi)
   // 弱匹配：默认显示以这个短名称命名的那个分区定义
   return it.view ??= { type: 'term', term: it.term, hemi: it.hemi, weak: it.weak ? it.text : null,
     def: it.weak ? Math.max(0, it.term.defs.findIndex(d => d.key === it.text + ' 分区')) : 0 }
@@ -1264,14 +1303,14 @@ function run(resetActive = true) {
   syncFb(text)
   if (!text.trim()) {
     box.append(el('div', { class: 'empty' }, L('试试：', 'Try: '),
-      ...['left DLPFC', 'sgACC', 'hippocampus', '(-38, 44, 26)', 'default mode network', 'BA46', '8Av'].flatMap(s =>
+      ...['left DLPFC', 'sgACC', 'hippocampus', '(-38, 44, 26)', 'default mode network', 'BA46', '8Av', 'fornix'].flatMap(s =>
         [el('button', { class: 'eg', onclick: () => { $('#q').value = s; run() } }, s), ' · ']).slice(0, -1)))
   } else if (items.length) {
     box.append(el('div', { class: 'sect' }, L(`在文中找到 ${items.length} 处`, `${items.length} found in the text`)))
     box.append(el('div', { class: 'chips' }, items.map((it, i) =>
       el('button', { class: 'chip' + (i === active ? ' on' : ''), onclick: () => { active = i; nav = []; run(false) } },
         it.kind === 'coord' ? `(${fmt(it.raw)})` : it.text, it.weak ? el('small', {}, ' ?') : null,
-        it.kind === 'term' && it.hemi ? el('small', {}, ' ' + (EN ? { L: 'L', R: 'R', B: 'both' } : { L: '左', R: '右', B: '双侧' })[it.hemi]) : null))))
+        it.kind !== 'coord' && it.hemi ? el('small', {}, ' ' + (EN ? { L: 'L', R: 'R', B: 'both' } : { L: '左', R: '右', B: '双侧' })[it.hemi]) : null))))
   } else {
     const f = fuzzy(text)
     if (!f.terms.length && !f.parcels.length) box.append(el('div', { class: 'empty' }, L('没有识别出坐标，词典里也没有匹配的名称。', 'No coordinate recognised and no matching name in the dictionary.')))
@@ -1299,7 +1338,7 @@ function renderDetail() {
     b.title = L('返回上一个脑区', 'Back to the previous region')
   }
   syncBack3d()
-  setNet(null)
+  setNet(null); tractView = null
   if (!v) { draw(null); $('#hud3d').textContent = HUD3D; return }
   if (nav.length) {
     const chain = [...(base ? [base] : []), ...nav.slice(0, -1)]
@@ -1342,6 +1381,75 @@ async function profiles(box, a, p, mm) {
 }
 
 const VIEWS = {
+  // 整条纤维束：输入束的名称（fornix、arcuate fasciculus、CST…）时，画出它的示意流线，列出两端到达的区域
+  async tract(v, box) {
+    const e = v.entry, hemi = hemiOf(v.hemi), GROUP = EN ? { association: 'association', projection: 'projection', commissural: 'commissural', cerebellum: 'cerebellar' }
+      : { association: '联络纤维', projection: '投射纤维', commissural: '连合纤维', cerebellum: '小脑纤维' }
+    tractView = v
+    await draw(null)
+    if (!box.isConnected) return
+    const side = hemi !== 'B' ? L(`（${HEMI_NAME[hemi]}侧）`, ` (${HEMI_NAME[hemi]})`) : ''
+    $('#hud3d').textContent = e.name + side + L(' · 纤维束', ' · tract')
+    box.append(el('h2', {}, e.name, side))
+    const aka = el('div', { class: 'aka' }, L('白质纤维束', 'White-matter tract')); box.append(aka)
+    const wait = el('div', { class: 'n' }, L('正在读取纤维束图谱…', 'Loading the tract atlas…')); box.append(wait)
+    const T = await loadTracts()
+    if (!box.isConnected) return
+    const bs = T.meta.bundles.map((b, i) => ({ ...b, i })).filter(b => e.match(b) && (hemi === 'B' || !b.hemi || b.hemi === hemi))
+    const list = bs.flatMap(b => Array.from({ length: b.count }, (_, k) => ({ s: b.start + k })))
+    aka.textContent = L('白质纤维束 · ', 'White-matter tract · ') + [...new Set(bs.map(b => GROUP[b.group] ?? b.group))].join(L('、', ', ')) + ' · ' + [...new Set(bs.map(b => b.id.replace(/_[LR]$/, '')))].join(', ')
+    await showFibers(T, list)
+    if (!box.isConnected || tractView !== v) return
+    let sx = 0, n = 0
+    for (const { s } of list) for (let k = 0; k < T.K; k += 4) { sx += T.pts[3 * (s * T.K + k)]; n++ }
+    const both = new Set(bs.map(b => b.hemi)).size > 1 || bs.some(b => !b.hemi)
+    lastFocus = { deep: true, x: both ? 0 : sx / n, absx: Math.abs(sx / n), both }
+    applyView(view, lastFocus); nv3.drawScene()
+    wait.remove()
+    box.append(kv([
+      [L('示意流线', 'Sample streamlines'), L(`${list.length} 条（图谱中共 ${bs.reduce((t, b) => t + b.total, 0)} 条）`, `${list.length} shown (of ${bs.reduce((t, b) => t + b.total, 0)} in the atlas)`)],
+      [L('来源', 'Source'), 'HCP-1065 population-averaged tractography atlas (Yeh 2022)'],
+    ]))
+    if (bs.length > 1) sect(box, L(`包含 ${bs.length} 条束`, `${bs.length} bundles`), L('点名称只看这一条', 'click a name to see only that one'), 'tparts', true)
+      .append(el('div', { class: 'chips' }, bs.map(b => lk(b.name + (b.hemi ? ` (${b.hemi})` : ''), tractViewOf(tractEntries[b.name] ?? e, b.hemi)))))
+    // 两端到达的区域：流线两个端点各取 4 mm 内最近的 HCP-MMP 皮层分区，没有再取皮层下结构
+    const sb = sect(box, L('两端到达的区域', 'Where it ends'), L('点名称查看该分区', 'click a name to open the parcel'), 'tends', true)
+    const note = el('div', { class: 'n' }, L('正在计算…', 'Computing…')); sb.append(note)
+    const mmp = atlasById.HCPMMP, hos = atlasById.HOSPA, labM = await labelVol('HCPMMP'), labH = await labelVol('HOSPA')
+    if (!box.isConnected) return
+    const okH = new Uint8Array(65536); for (const p of hos.parcels) if (!/White Matter|Cerebral Cortex|Ventricle/.test(p.name)) okH[p.id] = 1
+    const near = (lab, ok, o) => {
+      const ci = Math.round(T.pts[o] - ORG[0]), cj = Math.round(T.pts[o + 1] - ORG[1]), ck = Math.round(T.pts[o + 2] - ORG[2]), R = 4
+      let best = 0, bd = 3 * R * R + 1
+      for (let k = ck - R; k <= ck + R; k++) for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
+        if (!inside(i, j, k)) continue
+        const l = lab[i + j * NX + k * NX * NY]; if (!l || (ok && !ok[l])) continue
+        const d = (i - ci) ** 2 + (j - cj) ** 2 + (k - ck) ** 2; if (d < bd) { bd = d; best = l }
+      }
+      return best
+    }
+    const cnt = new Map()
+    for (const { s } of list) {
+      const keys = new Set()
+      for (const o of [3 * s * T.K, 3 * s * T.K + 3 * (T.K - 1)]) {
+        const m = labM ? near(labM, null, o) : 0
+        if (m && mmp.byId[m]) { keys.add('HCPMMP:' + m); continue }
+        const h = labH ? near(labH, okH, o) : 0
+        if (h && hos.byId[h]) keys.add('HOSPA:' + h)
+      }
+      for (const k of keys) cnt.set(k, (cnt.get(k) ?? 0) + 1)
+    }
+    const ends = [...cnt].sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, c]) => { const [aid, id] = k.split(':'); return { a: atlasById[aid], p: atlasById[aid].byId[id], c } })
+    note.remove()
+    if (!ends.length) sb.append(el('div', { class: 'n' }, L('两端都不在已收录的分区里。', 'Neither end falls in a parcel of the atlases.')))
+    for (const t of ends) {
+      const an = el('span', { class: 'pct' }); unify(t.a, t.p).then(u => { if (u.anat && u.anat !== t.p.name) an.textContent = L(`（${u.anat}）`, ` (${u.anat})`) })
+      sb.append(el('div', { class: 'n' }, el('span', { class: 'cnt', title: L('有一端落在这里的示意流线条数', 'Sample streamlines with an end here') }, L(`${t.c} 条`, `${t.c}`)), lk(t.p.name, parcelView(t.a, t.p)), an))
+    }
+    sb.append(el('div', { class: 'n' }, L('按流线端点位置推断，只是粗略示意：每束只抽样了少量流线，端点离分区 4 mm 以内就算到达。没有这条束的 mask 导出。',
+      'Inferred from where the streamline end points lie, so only indicative: each bundle is sparsely sampled, and an end within 4 mm of a parcel counts as reaching it. No mask export for tracts.')))
+  },
+
   async coord(v, box) {
     const mm = v.mni, near = nearestVertex(mm)
     draw({ kind: 'coord', mni: mm })
@@ -1866,7 +1974,7 @@ async function updateTracts() {
   if (!tractOn || !current) {
     for (const m of selPatch) nv3.removeMesh(m)
     selPatch = []
-    if (tractMesh) { nv3.removeMesh(tractMesh); tractMesh = null; nv3.drawScene() }
+    if (tractMesh && !(tractView && !current)) { nv3.removeMesh(tractMesh); tractMesh = null; nv3.drawScene() }
     clearHilite()
     panel.replaceChildren(el('b', {}, L('纤维束', 'Tracts')), el('div', { class: 'hint' }, L('先选一个脑区或坐标，这里会画出与它相连的纤维束。', 'Select a region or coordinate first; the tracts connected to it are drawn here.')))
     return
