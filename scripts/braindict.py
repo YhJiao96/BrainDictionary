@@ -49,6 +49,7 @@ FILES = {
         "atlas-Schaefer2018_desc-400Parcels7Networks_dseg.tsv",
     )},
     "Schaefer2018_400Parcels_7Networks_order.dlabel.nii": CBIG + "Schaefer2018_400Parcels_7Networks_order.dlabel.nii",
+    "Schaefer2018_400Parcels_17Networks_order.dlabel.nii": CBIG + "Schaefer2018_400Parcels_17Networks_order.dlabel.nii",
     "Tian_Subcortex_S4_3T_1mm.nii.gz": TIAN + "Tian_Subcortex_S4_3T_1mm.nii.gz",
     "Tian_Subcortex_S4_3T_label.txt": TIAN + "Tian_Subcortex_S4_3T_label.txt",
     f"{MNI09}_res-01_atlas-MIAL67ThalamicNuclei_dseg.nii.gz": f"{TF}/{MNI09}/{MNI09}_res-01_atlas-MIAL67ThalamicNuclei_dseg.nii.gz",
@@ -226,14 +227,17 @@ def load_surface():
             for h in "LR"}
 
 
-def read_dlabel(name):
+def read_dlabel(name, colors=False):
     """返回 (全顶点标签 uint16[2*NVERT]，{key: 名称})。内侧壁没有数据的顶点为 0。"""
     c = nib.load(RAW / name)
     data = np.rint(np.asanyarray(c.dataobj)[0]).astype(int)
     out = np.zeros(2 * NVERT, dtype=np.uint16)
     for struct, sl, sub in c.header.get_axis(1).iter_structures():
         out[(0 if "LEFT" in struct else NVERT) + sub.vertex] = data[sl]
-    return out, {k: v[0] for k, v in c.header.get_axis(0).label[0].items() if k}
+    table = c.header.get_axis(0).label[0]
+    if colors:
+        return out, {k: v for k, v in table.items() if k}
+    return out, {k: v[0] for k, v in table.items() if k}
 
 
 def surface_projected(vol, affine, pts, max_dist=3.0):
@@ -558,6 +562,31 @@ def yeo_overlap(P, S):
                 p["yeo"] = [[keys[i], int(round(pct[i]))] for i in np.argsort(-pct) if pct[i] >= 10]
 
 
+def yeo17_overlap(P, S):
+    """同上，Yeo 17 网络：用 Schaefer 400（17 网络版）在 fs_LR 上的网络标签。返回 {缩写: 颜色}（取自标签文件）。"""
+    surf, table = read_dlabel("Schaefer2018_400Parcels_17Networks_order.dlabel.nii", colors=True)
+    keys, color = [], {}
+    for k in sorted(table):
+        name, rgba = table[k]
+        n = name.split("_")[2]
+        if n not in color:
+            keys.append(n)
+            color[n] = "#%02x%02x%02x" % tuple(int(round(255 * c)) for c in rgba[:3])
+    lut = np.zeros(int(surf.max()) + 1, dtype=int)
+    for k in table:
+        lut[k] = keys.index(table[k][0].split("_")[2]) + 1
+    vnet = lut[surf]
+    for aid, sf in S.items():
+        if sf is None:
+            continue
+        for p in P[aid]:
+            c = np.bincount(vnet[sf == p["id"]], minlength=len(keys) + 1)[1:]
+            if c.sum():
+                pct = 100 * c / c.sum()
+                p["yeo17"] = [[keys[i], int(round(pct[i]))] for i in np.argsort(-pct) if pct[i] >= 5]
+    return color
+
+
 # ───────────────────────── build ─────────────────────────
 def build(_args):
     OUT.mkdir(parents=True, exist_ok=True)
@@ -568,6 +597,7 @@ def build(_args):
         vol, surf, parcels = read_atlas(aid, pts)
         P[aid], S[aid] = parcels, surf
     yeo_overlap(P, S)
+    yeo17_color = yeo17_overlap(P, S)
     sect_of = {r.lower(): k for k, v in HCP_SECTIONS.items() for r in v.split()}      # 两处大小写写法不同（7Pl / 7PL）
     assert len(sect_of) == 180
     for p in P["HCPMMP"]:
@@ -620,7 +650,7 @@ def build(_args):
                    affine=np.asarray(affine).tolist(), surface="fsLR 32k (midthickness)", nvert_hemi=NVERT),
         sources=dict(t1=FILES[f"{MNI}_res-01_T1w.nii.gz"],
                      surf={h: FILES[f"tpl-fsLR_den-32k_hemi-{h}_midthickness.surf.gii"] for h in "LR"}),
-        networks=dict(yeo7=YEO7, cole12=COLE12), atlases=atlases, terms=terms)
+        networks=dict(yeo7=YEO7, cole12=COLE12, yeo17=yeo17_color), atlases=atlases, terms=terms)
     (OUT / "dictionary.json").write_text(json.dumps(dic, ensure_ascii=False, separators=(",", ":")))
     print(f"词典：{len(terms)} 个术语（人工 {sum(not t.get('auto') for t in terms)}），"
           f"{sum(len(a['parcels']) for a in atlases)} 个图谱分区 → {OUT}")
