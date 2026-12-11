@@ -63,6 +63,20 @@ EN = {
     "额内侧皮层 + 胼胝体下皮层": "Frontal medial cortex + subcallosal cortex",
     "Harvard-Oxford 的额极范围很大，远超 BA10": "The Harvard-Oxford frontal pole is very large, well beyond BA10",
     "中央前回，含 M1 和部分前运动皮层": "Precentral gyrus, including M1 and part of premotor cortex",
+    "HCP-MMP 的 4 区（初级运动皮层）": "HCP-MMP area 4 (primary motor cortex)",
+    "外侧面的 6 区分区（6a、6d 背侧，6v、6r 腹侧）；不含内侧的辅助运动区，也不含 Glasser 的 Premotor 区组里的眼动区 FEF、PEF 和 55b":
+        "The lateral area-6 parcels (6a, 6d dorsal; 6v, 6r ventral); excludes the medial supplementary motor area and the eye fields FEF, PEF and 55b of Glasser's Premotor section",
+    "Brodmann 6 区；范围更大，内侧面部分是辅助运动区": "Brodmann area 6; larger, and its medial part is the supplementary motor area",
+    "6 区的背侧分区 6a、6d": "The dorsal area-6 parcels 6a and 6d",
+    "6 区的腹侧分区 6v、6r": "The ventral area-6 parcels 6v and 6r",
+    "4 区（初级运动皮层）加外侧面的 6 区分区；不含辅助运动区": "Area 4 (primary motor cortex) plus the lateral area-6 parcels; excludes the supplementary motor area",
+    "Brodmann 4 区和 6 区；6 区的内侧面部分是辅助运动区": "Brodmann areas 4 and 6; the medial part of area 6 is the supplementary motor area",
+    "“内侧皮层”没有统一的界定，这里取大脑内侧面中线附近的皮层：Glasser 2016 的 Anterior Cingulate and Medial Prefrontal、Posterior Cingulate、Paracentral Lobular and Mid Cingulate 三个区组中位于内侧面的分区（不含内侧颞叶和枕叶内侧面）":
+        "“Medial cortex” has no agreed boundary. Here it is the cortex near the midline on the medial surface: the medial-surface areas of Glasser's Anterior Cingulate and Medial Prefrontal, Posterior Cingulate, and Paracentral Lobular and Mid Cingulate sections (medial temporal and medial occipital cortex are not included)",
+    "内侧额叶、扣带回、辅助运动区和楔前叶；文献里“内侧皮层”的范围不统一": "Medial frontal cortex, cingulate gyrus, supplementary motor area and precuneus; papers do not use “medial cortex” consistently",
+    "Glasser 2016 的 Ventral Stream Visual 区组（V8、FFC、PIT、VVC、VMV1–3），加上相邻的海马旁区 PHA1–3、TF 和颞下的 TE2p；大致是枕颞沟到侧副沟之间的颞叶底面":
+        "Glasser's Ventral Stream Visual section (V8, FFC, PIT, VVC, VMV1–3) plus the neighbouring parahippocampal areas PHA1–3, TF and inferior temporal TE2p; roughly the underside of the temporal lobe between the occipitotemporal and collateral sulci",
+    "梭状回（颞部和颞枕部）、海马旁回后部和颞下回颞枕部；颞叶底面的近似范围": "Fusiform gyrus (temporal and temporo-occipital parts), posterior parahippocampal gyrus and temporo-occipital inferior temporal gyrus; an approximation of the underside of the temporal lobe",
     "中央后回": "Postcentral gyrus",
     "Harvard-Oxford 中称 Juxtapositional Lobule Cortex；未区分 SMA 与 pre-SMA": "Called Juxtapositional Lobule Cortex in Harvard-Oxford; SMA and pre-SMA are not separated",
     "24 区、33 区及 32 区扣带部分；不含膝下的 25 区": "Areas 24, 33 and the cingulate part of 32; excludes subgenual area 25",

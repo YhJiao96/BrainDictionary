@@ -187,6 +187,12 @@ aliases = ["M1", "motor cortex", "初级运动皮层"]
   match = ['^Precentral Gyrus$']
   type = "approx"
   note = "中央前回，含 M1 和部分前运动皮层"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^4$']
+  type = "exact"
+  note = "HCP-MMP 的 4 区（初级运动皮层）"
+  source = "Glasser et al. 2016, Nature"
 
 [[term]]
 name = "Precentral gyrus"
@@ -221,6 +227,61 @@ aliases = ["SMA", "supplementary motor cortex", "辅助运动区"]
   match = ['^Juxtapositional Lobule Cortex']
   type = "exact"
   note = "Harvard-Oxford 中称 Juxtapositional Lobule Cortex；未区分 SMA 与 pre-SMA"
+
+[[term]]
+name = "Premotor cortex"
+aliases = ["PMC", "premotor", "premotor area", "lateral premotor cortex", "前运动皮层", "运动前区", "运动前皮层"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(6a|6d|6v|6r)$']
+  type = "approx"
+  note = "外侧面的 6 区分区（6a、6d 背侧，6v、6r 腹侧）；不含内侧的辅助运动区，也不含 Glasser 的 Premotor 区组里的眼动区 FEF、PEF 和 55b"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "Brodmann"
+  match = ['^BA6$']
+  type = "approx"
+  note = "Brodmann 6 区；范围更大，内侧面部分是辅助运动区"
+
+[[term]]
+name = "Dorsal premotor cortex"
+aliases = ["PMd", "dorsal premotor", "背侧前运动皮层"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(6a|6d)$']
+  type = "approx"
+  note = "6 区的背侧分区 6a、6d"
+  source = "Glasser et al. 2016, Nature"
+
+[[term]]
+name = "Ventral premotor cortex"
+aliases = ["PMv", "ventral premotor", "腹侧前运动皮层"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(6v|6r)$']
+  type = "approx"
+  note = "6 区的腹侧分区 6v、6r"
+  source = "Glasser et al. 2016, Nature"
+
+[[term]]
+name = "Motor and premotor cortex"
+aliases = ["motor/premotor cortex", "motor and premotor cortex", "motor premotor cortex", "primary motor and premotor cortex", "运动和前运动皮层"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(4|6a|6d|6v|6r)$']
+  type = "approx"
+  note = "4 区（初级运动皮层）加外侧面的 6 区分区；不含辅助运动区"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "Brodmann"
+  match = ['^(BA4|BA6)$']
+  type = "approx"
+  note = "Brodmann 4 区和 6 区；6 区的内侧面部分是辅助运动区"
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Precentral Gyrus$']
+  type = "approx"
+  note = "中央前回，含 M1 和部分前运动皮层"
 
 # ───────────── 扣带 / 内侧面 ─────────────
 [[term]]
@@ -303,6 +364,21 @@ aliases = ["aINS", "anterior insular cortex", "前岛叶"]
   match = ['_SalVentAttn_FrOperIns_']
   type = "approx"
   note = "突显网络的额岛盖 / 前岛分区，含额岛盖"
+
+[[term]]
+name = "Medial cortex"
+aliases = ["medial cortical surface", "medial surface cortex", "cortical midline structures", "cortical midline", "midline cortex", "内侧皮层", "皮层中线结构"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(p24pr|33pr|a24pr|p32pr|a24|d32|8BM|p32|10r|9m|10v|25|s32|a32pr|p24|RSC|POS2|PCV|7m|POS1|23d|v23ab|d23ab|31pv|31pd|31a|5m|5mv|23c|5L|24dd|24dv|SCEF|6ma|6mp)$']
+  type = "approx"
+  note = "“内侧皮层”没有统一的界定，这里取大脑内侧面中线附近的皮层：Glasser 2016 的 Anterior Cingulate and Medial Prefrontal、Posterior Cingulate、Paracentral Lobular and Mid Cingulate 三个区组中位于内侧面的分区（不含内侧颞叶和枕叶内侧面）"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Frontal Medial Cortex$', '^Paracingulate Gyrus$', '^Subcallosal Cortex$', '^Cingulate Gyrus', '^Juxtapositional Lobule Cortex', '^Precuneous Cortex$']
+  type = "approx"
+  note = "内侧额叶、扣带回、辅助运动区和楔前叶；文献里“内侧皮层”的范围不统一"
 
 # ───────────── 顶叶 ─────────────
 [[term]]
@@ -423,6 +499,21 @@ aliases = ["PHG", "parahippocampal cortex", "海马旁回"]
   atlas = "HOCPAL"
   match = ['^Parahippocampal Gyrus']
   type = "exact"
+
+[[term]]
+name = "Ventral temporal cortex"
+aliases = ["VTC", "ventral temporal", "ventral temporal lobe", "ventral occipitotemporal cortex", "ventral occipito-temporal cortex", "VOTC", "腹侧颞叶皮层", "腹侧颞叶", "腹侧枕颞皮层"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(V8|FFC|PIT|VVC|VMV1|VMV2|VMV3|PHA1|PHA2|PHA3|TF|TE2p)$']
+  type = "approx"
+  note = "Glasser 2016 的 Ventral Stream Visual 区组（V8、FFC、PIT、VVC、VMV1–3），加上相邻的海马旁区 PHA1–3、TF 和颞下的 TE2p；大致是枕颞沟到侧副沟之间的颞叶底面"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Temporal Fusiform Cortex', '^Temporal Occipital Fusiform Cortex$', '^Parahippocampal Gyrus, posterior division$', '^Inferior Temporal Gyrus, temporooccipital part$']
+  type = "approx"
+  note = "梭状回（颞部和颞枕部）、海马旁回后部和颞下回颞枕部；颞叶底面的近似范围"
 
 # ───────────── 枕叶 ─────────────
 [[term]]

@@ -258,7 +258,7 @@
       <div class="seg" id="tractsw" title="画出与当前脑区相连的纤维束，并列出它们连到哪里"><button data-v="off" class="on">纤维束追踪：关</button><button data-v="on">开</button></div>
       <div class="seg" id="views">
         <button data-v="auto" class="on">自动</button><button data-v="latL">左外侧</button><button data-v="medL">左内侧</button>
-        <button data-v="latR">右外侧</button><button data-v="medR">右内侧</button><button data-v="top">顶</button><button data-v="front">前</button>
+        <button data-v="latR">右外侧</button><button data-v="medR">右内侧</button><button data-v="top">顶</button><button data-v="bottom">底</button><button data-v="front">前</button>
       </div>
       <div class="seg" id="picksw" title="打开后单击大脑表面：显示该点的 MNI 坐标和它所属的分区（拖动仍然是旋转）"><button data-v="on">点选脑区</button></div>
       <div class="seg" id="bothsw" title="把写明左 / 右的脑区按双侧显示（与左栏“半球：双侧”相同）"><button data-v="B">双侧</button></div>
@@ -327,7 +327,7 @@ if (EN) {
   const set = (sel, texts) => document.querySelectorAll(sel).forEach((e, i) => { if (texts[i] != null) e.textContent = texts[i] })
   set('header .row label', ['Coordinates in', 'Hemisphere'])
   set('#hemi button', ['As written', 'L', 'R', 'Both'])
-  set('#views button', ['Auto', 'L lateral', 'L medial', 'R lateral', 'R medial', 'Top', 'Front'])
+  set('#views button', ['Auto', 'L lateral', 'L medial', 'R lateral', 'R medial', 'Top', 'Bottom', 'Front'])
   set('#xray button', ['Cortex: auto', 'Solid', 'Glass'])
   set('#slicesw button', ['Slices: off', 'On'])
   set('#modelsw button', ['Surface: standard', 'Smooth'])
@@ -764,11 +764,12 @@ function applyView(v, focus) {
     if (!focus) v = 'latL'
     else if (focus.deep) v = focus.x < -4 ? 'latL' : focus.x > 4 ? 'latR' : 'front'
     else if (focus.absx < 16) v = focus.x <= 0 || focus.both ? 'medL' : 'medR'
+    else if (focus.z < -10 && focus.absx < 45) v = 'bottom'       // 颞叶底面、眶额这类朝下的区域：从下方看
     else if (focus.both) v = 'top'
     else v = focus.x < 0 ? 'latL' : 'latR'
   }
   // 纤维束模式下的自动视角：流线常跨到对侧，所以两个半球都留着（皮层此时是半透明的），内侧 / 双侧目标改用斜前方视角
-  let az = { latL: 90, medR: 90, latR: 270, medL: 270, top: 180, front: 180 }[v], elv = v === 'top' ? 90 : 8
+  let az = { latL: 90, medR: 90, latR: 270, medL: 270, top: 180, bottom: 180, front: 180 }[v], elv = v === 'top' ? 90 : v === 'bottom' ? -90 : 8
   if (auto && tractOn && current && (v.startsWith('med') || v === 'top')) { az = v === 'medR' ? 225 : 135; elv = 20; v = 'oblique' }
   const medial = v.startsWith('med')
   cortex.L.visible = !(medial && v === 'medR')
@@ -799,9 +800,10 @@ async function draw(sel) {
     const w = ps.reduce((s, p) => s + size(p), 0)
     const cx = ps.reduce((s, p) => s + p.centroid[0] * size(p), 0) / w
     const ax = ps.reduce((s, p) => s + Math.abs(p.centroid[0]) * size(p), 0) / w
+    const cz = ps.reduce((s, p) => s + p.centroid[2] * size(p), 0) / w
     const both = ps.some(p => p.hemi === 'L') && ps.some(p => p.hemi === 'R')
     const isSub = p => a.kind === 'subcortical' || p.sub
-    focus = { x: cx, absx: ax, deep: ps.every(isSub), both }
+    focus = { x: cx, absx: ax, z: cz, deep: ps.every(isSub), both }
     const big = l => l.reduce((m, p) => size(p) > size(m) ? p : m)
     goto = both ? big(ps.filter(p => p.hemi === 'L')).c : big(ps).c
     for (const h of [...new Set(ps.map(p => p.hemi))]) {       // 每个半球一个目标点：该侧各分区质心按大小加权平均
