@@ -123,6 +123,24 @@ EN = {
     "致密部 + 网状部": "Pars compacta + pars reticulata",
     "胆碱能细胞群 Ch1–3 和 Ch4（Meynert 基底核）": "Cholinergic cell groups Ch1–3 and Ch4 (nucleus basalis of Meynert)",
     "全部小叶分区，不含深部核团": "All lobular regions, without the deep nuclei",
+    # ── 脑叶和大分区 ──
+    "中央沟以前的皮层：额极、额上 / 中 / 下回、中央前回、内侧额叶、辅助运动区、旁扣带回、眶额和额盖；不含扣带回和岛叶": "Cortex in front of the central sulcus: frontal pole, superior / middle / inferior frontal gyri, precentral gyrus, medial frontal cortex, supplementary motor area, paracingulate gyrus, orbitofrontal cortex and frontal operculum; cingulate gyrus and insula not included",
+    "额叶去掉中央前回和辅助运动区；额上回、额中回的后部其实属于前运动区，所以范围偏大": "Frontal lobe without the precentral gyrus and supplementary motor area; the posterior parts of the superior and middle frontal gyri are premotor, so this is somewhat too large",
+    "Brodmann 8、9、10、11、32、44、45、46、47 区": "Brodmann areas 8, 9, 10, 11, 32, 44, 45, 46 and 47",
+    "额中回加额下回（背外侧 + 腹外侧前额叶）；额中回后部含额眼区 / 前运动区": "Middle plus inferior frontal gyri (dorsolateral + ventrolateral prefrontal); the posterior middle frontal gyrus includes FEF / premotor cortex",
+    "中央后回、顶上小叶、缘上回、角回、楔前叶和顶盖": "Postcentral gyrus, superior parietal lobule, supramarginal and angular gyri, precuneus and parietal operculum",
+    "顶上小叶加顶下小叶（缘上回、角回）；不含中央后回和楔前叶": "Superior parietal lobule plus inferior parietal lobule (supramarginal and angular gyri); postcentral gyrus and precuneus not included",
+    "颞极、颞上 / 中 / 下回、颞横回、颞平面、梭状回和海马旁回；海马和杏仁核属于皮层下图谱，不在这个定义里": "Temporal pole, superior / middle / inferior temporal gyri, Heschl's gyrus, planum polare and temporale, fusiform and parahippocampal gyri; hippocampus and amygdala belong to the subcortical atlas and are not in this definition",
+    "海马和杏仁核": "Hippocampus and amygdala",
+    "海马旁回（含内嗅、嗅周皮层）": "Parahippocampal gyrus (including entorhinal and perirhinal cortex)",
+    "Glasser 2016 的 Medial Temporal 区组：内嗅、前下托、海马、嗅周和海马旁区": "The Medial Temporal section of Glasser 2016: entorhinal, presubiculum, hippocampus, perirhinal and parahippocampal areas",
+    "外侧枕叶、枕极、枕部梭状回、舌回、楔叶和距状沟周围皮层": "Lateral occipital cortex, occipital pole, occipital fusiform gyrus, lingual gyrus, cuneus and the cortex around the calcarine sulcus",
+    "Brodmann 17、18、19 区（初级视皮层加纹外视皮层）": "Brodmann areas 17, 18 and 19 (primary plus extrastriate visual cortex)",
+    "早期视觉区 V1–V4；不含背侧、腹侧视觉通路的高级区": "Early visual areas V1–V4; higher areas of the dorsal and ventral streams not included",
+    "中央前回加中央后回": "Precentral plus postcentral gyri",
+    "Glasser 2016 的 Somatosensory and Motor 区组：4 区和 3a、3b、1、2 区": "The Somatosensory and Motor section of Glasser 2016: area 4 and areas 3a, 3b, 1 and 2",
+    "扣带回前部加后部": "Anterior plus posterior divisions of the cingulate gyrus",
+    "Brodmann 23、24、25、32 区（图谱缺 31、33 区）": "Brodmann areas 23, 24, 25 and 32 (areas 31 and 33 are missing from the atlas)",
 }
 
 RULES = [      # 自动生成的说明

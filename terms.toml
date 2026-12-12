@@ -1020,3 +1020,133 @@ aliases = ["cerebellar dentate", "齿状核"]
   atlas = "Cerebellum"
   match = ['^Dentate nucleus$']
   type = "exact"
+
+# ───────────── 脑叶和大分区 ─────────────
+[[term]]
+name = "Frontal lobe"
+aliases = ["frontal lobes", "frontal cortex", "额叶", "额叶皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Frontal Pole$', '^Superior Frontal Gyrus$', '^Middle Frontal Gyrus$', '^Inferior Frontal Gyrus', '^Precentral Gyrus$', '^Frontal Medial Cortex$', '^Juxtapositional Lobule Cortex', '^Paracingulate Gyrus$', '^Subcallosal Cortex$', '^Frontal Orbital Cortex$', '^Frontal Operculum Cortex$']
+  type = "approx"
+  note = "中央沟以前的皮层：额极、额上 / 中 / 下回、中央前回、内侧额叶、辅助运动区、旁扣带回、眶额和额盖；不含扣带回和岛叶"
+
+[[term]]
+name = "Prefrontal cortex"
+aliases = ["PFC", "prefrontal", "prefrontal lobe", "前额叶", "前额叶皮层", "前额皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Frontal Pole$', '^Superior Frontal Gyrus$', '^Middle Frontal Gyrus$', '^Inferior Frontal Gyrus', '^Frontal Medial Cortex$', '^Paracingulate Gyrus$', '^Subcallosal Cortex$', '^Frontal Orbital Cortex$']
+  type = "approx"
+  note = "额叶去掉中央前回和辅助运动区；额上回、额中回的后部其实属于前运动区，所以范围偏大"
+  [[term.def]]
+  atlas = "Brodmann"
+  match = ['^(BA8|BA9|BA10|BA11|BA32|BA44|BA45|BA46|BA47)$']
+  type = "approx"
+  note = "Brodmann 8、9、10、11、32、44、45、46、47 区"
+
+[[term]]
+name = "Lateral prefrontal cortex"
+aliases = ["LPFC", "lPFC", "lateral PFC", "lateral prefrontal", "外侧前额叶", "外侧前额叶皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Middle Frontal Gyrus$', '^Inferior Frontal Gyrus']
+  type = "approx"
+  note = "额中回加额下回（背外侧 + 腹外侧前额叶）；额中回后部含额眼区 / 前运动区"
+
+[[term]]
+name = "Parietal lobe"
+aliases = ["parietal lobes", "parietal cortex", "顶叶", "顶叶皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Postcentral Gyrus$', '^Superior Parietal Lobule$', '^Supramarginal Gyrus', '^Angular Gyrus$', '^Precuneous Cortex$', '^Parietal Operculum Cortex$']
+  type = "approx"
+  note = "中央后回、顶上小叶、缘上回、角回、楔前叶和顶盖"
+
+[[term]]
+name = "Posterior parietal cortex"
+aliases = ["PPC", "posterior parietal", "后顶叶", "后顶叶皮层", "顶叶后部"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Superior Parietal Lobule$', '^Supramarginal Gyrus', '^Angular Gyrus$']
+  type = "approx"
+  note = "顶上小叶加顶下小叶（缘上回、角回）；不含中央后回和楔前叶"
+
+[[term]]
+name = "Temporal lobe"
+aliases = ["temporal lobes", "temporal cortex", "颞叶", "颞叶皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Temporal Pole$', '^Superior Temporal Gyrus', '^Middle Temporal Gyrus', '^Inferior Temporal Gyrus', "^Heschl's Gyrus", '^Planum Polare$', '^Planum Temporale$', '^Temporal Fusiform Cortex', '^Temporal Occipital Fusiform Cortex$', '^Parahippocampal Gyrus']
+  type = "approx"
+  note = "颞极、颞上 / 中 / 下回、颞横回、颞平面、梭状回和海马旁回；海马和杏仁核属于皮层下图谱，不在这个定义里"
+
+[[term]]
+name = "Medial temporal lobe"
+aliases = ["MTL", "medial temporal", "mesial temporal lobe", "mesial temporal", "内侧颞叶", "颞叶内侧"]
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^Hippocampus$', '^Amygdala$']
+  type = "approx"
+  note = "海马和杏仁核"
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Parahippocampal Gyrus']
+  type = "approx"
+  note = "海马旁回（含内嗅、嗅周皮层）"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(EC|PreS|H|PeEc|PHA1|PHA2|PHA3|TF)$']
+  type = "approx"
+  note = "Glasser 2016 的 Medial Temporal 区组：内嗅、前下托、海马、嗅周和海马旁区"
+
+[[term]]
+name = "Occipital lobe"
+aliases = ["occipital lobes", "occipital cortex", "枕叶", "枕叶皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Lateral Occipital Cortex', '^Occipital Pole$', '^Occipital Fusiform Gyrus$', '^Lingual Gyrus$', '^Cuneal Cortex$', '^Intracalcarine Cortex$', '^Supracalcarine Cortex$']
+  type = "approx"
+  note = "外侧枕叶、枕极、枕部梭状回、舌回、楔叶和距状沟周围皮层"
+
+[[term]]
+name = "Visual cortex"
+aliases = ["visual cortices", "visual areas", "视觉皮层", "视皮层"]
+  [[term.def]]
+  atlas = "Brodmann"
+  match = ['^(BA17|BA18|BA19)$']
+  type = "approx"
+  note = "Brodmann 17、18、19 区（初级视皮层加纹外视皮层）"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(V1|V2|V3|V4)$']
+  type = "approx"
+  note = "早期视觉区 V1–V4；不含背侧、腹侧视觉通路的高级区"
+
+[[term]]
+name = "Sensorimotor cortex"
+aliases = ["sensorimotor", "sensory-motor cortex", "somatomotor cortex", "primary sensorimotor cortex", "SM1", "感觉运动皮层", "感觉运动区"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Precentral Gyrus$', '^Postcentral Gyrus$']
+  type = "approx"
+  note = "中央前回加中央后回"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(4|3a|3b|1|2)$']
+  type = "approx"
+  note = "Glasser 2016 的 Somatosensory and Motor 区组：4 区和 3a、3b、1、2 区"
+
+[[term]]
+name = "Cingulate cortex"
+aliases = ["cingulate gyrus", "cingulate", "cingulate gyri", "扣带回", "扣带皮层"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Cingulate Gyrus']
+  type = "approx"
+  note = "扣带回前部加后部"
+  [[term.def]]
+  atlas = "Brodmann"
+  match = ['^(BA23|BA24|BA25|BA32)$']
+  type = "approx"
+  note = "Brodmann 23、24、25、32 区（图谱缺 31、33 区）"

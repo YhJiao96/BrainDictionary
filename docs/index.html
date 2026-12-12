@@ -1015,6 +1015,68 @@ if (tractMeta) {
   }
   for (const n of new Set(tractMeta.bundles.map(b => b.name))) if (!['Cerebellum', 'Vermis'].includes(n)) tractEntries[n] = { name: n, match: b => b.name === n }
   for (const f of FAMILY) tractEntries[f] = { name: f, family: true, match: b => b.name === f || b.name.startsWith(f + ' ') }
+  // 白质部位和纤维束组合：图谱里没有以它们命名的束，查到时显示经过该部位（或组成该通路）的那几条束。
+  // has：束的名称（写族名则包含整族）；grp：按图谱的分类取；note：[中文, 英文]
+  const IC_A = ['Thalamic Radiation (Anterior)', 'Corticopontine Tract (Frontal)', 'Corticostriatal Tract (Anterior)'],
+    IC_P = ['Corticospinal Tract', 'Thalamic Radiation (Superior)', 'Corticopontine Tract (Parietal)'],
+    IC_R = ['Optic Radiation', 'Thalamic Radiation (Posterior)', 'Corticopontine Tract (Occipital)'],
+    LANG_D = ['Arcuate Fasciculus', 'Superior Longitudinal Fasciculus III'],
+    LANG_V = ['Inferior Fronto-Occipital Fasciculus', 'Uncinate Fasciculus', 'Inferior Longitudinal Fasciculus', 'Middle Longitudinal Fasciculus', 'Extreme Capsule']
+  const PART = ['显示的是经过这个部位的整条束，不只是位于该部位的那一段。', 'The whole bundles that pass through this structure are shown, not only the segment inside it.']
+  const GROUPS = [
+    { name: 'Internal Capsule (Anterior Limb)', al: ['anterior limb of the internal capsule', 'anterior limb of internal capsule', 'internal capsule anterior limb', 'ALIC', '内囊前肢'], has: IC_A,
+      note: ['内囊前肢：丘脑前辐射、额桥束和皮质纹状体束前部从这里经过。' + PART[0], 'Anterior limb of the internal capsule: carries the anterior thalamic radiation, the frontopontine tract and anterior corticostriatal fibres. ' + PART[1]] },
+    { name: 'Internal Capsule (Genu)', al: ['genu of the internal capsule', 'genu of internal capsule', 'internal capsule genu', '内囊膝部', '内囊膝'], has: ['Corticobulbar Tract'],
+      note: ['内囊膝部：主要是皮质延髓束（皮质核束）。' + PART[0], 'Genu of the internal capsule: mainly the corticobulbar tract. ' + PART[1]] },
+    { name: 'Internal Capsule (Posterior Limb)', al: ['posterior limb of the internal capsule', 'posterior limb of internal capsule', 'internal capsule posterior limb', 'PLIC', '内囊后肢'], has: IC_P,
+      note: ['内囊后肢：皮质脊髓束、丘脑上辐射（丘脑到感觉运动皮层）和顶桥束。' + PART[0], 'Posterior limb of the internal capsule: corticospinal tract, superior thalamic radiation (thalamus to sensorimotor cortex) and parietopontine fibres. ' + PART[1]] },
+    { name: 'Internal Capsule (Retrolenticular Part)', al: ['retrolenticular part of the internal capsule', 'retrolenticular limb of the internal capsule', 'retrolenticular internal capsule', 'retrolenticular limb', '内囊豆状核后部', '内囊晶状体后部', '内囊豆状核后肢'], has: IC_R,
+      note: ['内囊豆状核后部：视辐射、丘脑后辐射和枕桥束。' + PART[0], 'Retrolenticular part of the internal capsule: optic radiation, posterior thalamic radiation and occipitopontine fibres. ' + PART[1]] },
+    { name: 'Internal Capsule (Sublenticular Part)', al: ['sublenticular part of the internal capsule', 'sublenticular limb of the internal capsule', 'sublenticular internal capsule', 'sublenticular limb', '内囊豆状核下部', '内囊晶状体下部', '内囊豆状核下肢'], has: ['Acoustic Radiation'],
+      note: ['内囊豆状核下部：听辐射。视辐射的 Meyer 袢和颞桥束也经过这里，但图谱里没有单独的条目。' + PART[0], "Sublenticular part of the internal capsule: acoustic radiation. Meyer's loop of the optic radiation and temporopontine fibres also pass here but have no separate entry in the atlas. " + PART[1]] },
+    { name: 'Internal Capsule', al: ['内囊'], has: [...IC_A, 'Corticobulbar Tract', ...IC_P, ...IC_R, 'Acoustic Radiation'],
+      note: ['内囊：前肢、膝部、后肢、豆状核后部和下部的纤维合在一起。' + PART[0], 'Internal capsule: fibres of the anterior limb, genu, posterior limb, retrolenticular and sublenticular parts together. ' + PART[1]] },
+    { name: 'Corona Radiata', al: ['放射冠', '辐射冠'], has: ['Corticospinal Tract', 'Corticobulbar Tract', 'Corticopontine Tract', 'Thalamic Radiation', 'Corticostriatal Tract'],
+      note: ['放射冠：内囊与皮层之间呈扇形展开的投射纤维。' + PART[0], 'Corona radiata: the projection fibres fanning out between the internal capsule and the cortex. ' + PART[1]] },
+    { name: 'Anterior Corona Radiata', al: ['放射冠前部', '前放射冠', '前辐射冠'], has: IC_A,
+      note: ['放射冠前部：与内囊前肢相续的纤维。' + PART[0], 'Anterior corona radiata: continuous with the anterior limb of the internal capsule. ' + PART[1]] },
+    { name: 'Superior Corona Radiata', al: ['放射冠上部', '上放射冠', '上辐射冠'], has: [...IC_P, 'Corticobulbar Tract', 'Corticostriatal Tract (Superior)'],
+      note: ['放射冠上部：与内囊后肢和膝部相续的纤维。' + PART[0], 'Superior corona radiata: continuous with the posterior limb and genu of the internal capsule. ' + PART[1]] },
+    { name: 'Posterior Corona Radiata', al: ['放射冠后部', '后放射冠', '后辐射冠'], has: ['Thalamic Radiation (Posterior)', 'Corticopontine Tract (Occipital)', 'Corticostriatal Tract (Posterior)'],
+      note: ['放射冠后部：与内囊豆状核后部相续的纤维（不含视辐射）。' + PART[0], 'Posterior corona radiata: continuous with the retrolenticular internal capsule (optic radiation not included). ' + PART[1]] },
+    { name: 'Cerebral Peduncle', al: ['crus cerebri', 'cerebral crus', '大脑脚', '大脑脚底'], has: ['Corticospinal Tract', 'Corticobulbar Tract', 'Corticopontine Tract'],
+      note: ['大脑脚（脚底）：皮质脊髓束、皮质延髓束和皮质脑桥束。' + PART[0], 'Cerebral peduncle (crus cerebri): corticospinal, corticobulbar and corticopontine tracts. ' + PART[1]] },
+    { name: 'Cerebellar Peduncles', al: ['小脑脚'], has: ['Superior Cerebellar Peduncle', 'Middle Cerebellar Peduncle', 'Inferior Cerebellar Peduncle'],
+      note: ['小脑上、中、下脚。', 'Superior, middle and inferior cerebellar peduncles.'] },
+    { name: 'Association Fibers', al: ['association fibres', 'association tracts', 'association pathways', '联络纤维', '联络纤维束'], grp: 'association',
+      note: ['图谱中归为联络纤维（同侧皮层之间）的全部束。', 'All bundles the atlas classes as association fibres (between cortical areas of one hemisphere).'] },
+    { name: 'Projection Fibers', al: ['projection fibres', 'projection tracts', 'projection pathways', '投射纤维', '投射纤维束'], grp: 'projection',
+      note: ['图谱中归为投射纤维（皮层与皮层下、脑干、脊髓之间）的全部束。', 'All bundles the atlas classes as projection fibres (between cortex and subcortical structures, brainstem or spinal cord).'] },
+    { name: 'Commissural Fibers', al: ['commissural fibres', 'commissural tracts', 'commissural pathways', '连合纤维', '连合纤维束'], grp: 'commissural',
+      note: ['图谱中的连合纤维：胼胝体和前连合。', 'Commissural fibres in the atlas: corpus callosum and anterior commissure.'] },
+    { name: 'Limbic Tracts', al: ['limbic fibers', 'limbic fibres', 'limbic pathways', 'limbic white matter', '边缘系统纤维束', '边缘系统纤维', '边缘纤维束', '边缘系统白质'], has: ['Cingulum', 'Fornix', 'Uncinate Fasciculus'],
+      note: ['通常归入边缘系统的纤维束：扣带束、穹窿和钩束。', 'Bundles usually counted as limbic: cingulum, fornix and uncinate fasciculus.'] },
+    { name: 'Papez Circuit', al: ['circuit of Papez', 'Papez loop', 'Papez 环路', 'Papez 回路', '帕佩兹环路', '帕佩兹回路'], has: ['Fornix', 'Cingulum', 'Thalamic Radiation (Anterior)'],
+      note: ['Papez 环路中图谱收录的部分：穹窿、扣带束和丘脑前辐射。乳头丘脑束不在图谱里。', 'The parts of the Papez circuit that the atlas contains: fornix, cingulum and anterior thalamic radiation. The mammillothalamic tract is not in the atlas.'] },
+    { name: 'Dorsal Language Pathway', al: ['dorsal language stream', 'dorsal stream of language', 'dorsal language tract', '背侧语言通路', '语言背侧通路', '背侧语言流'], has: LANG_D,
+      note: ['语言的背侧通路：弓状束和上纵束 III。具体包含哪些束，文献间有出入。', 'Dorsal language pathway: arcuate fasciculus and SLF III. Which bundles are included varies between papers.'] },
+    { name: 'Ventral Language Pathway', al: ['ventral language stream', 'ventral stream of language', 'ventral language tract', '腹侧语言通路', '语言腹侧通路', '腹侧语言流'], has: LANG_V,
+      note: ['语言的腹侧通路：下额枕束、钩束、下纵束、中纵束和最外囊纤维。具体包含哪些束，文献间有出入。', 'Ventral language pathway: IFOF, uncinate, inferior and middle longitudinal fasciculi and extreme-capsule fibres. Which bundles are included varies between papers.'] },
+    { name: 'Language Pathways', al: ['language tracts', 'language pathway', 'language fiber tracts', 'language white matter', '语言通路', '语言纤维束', '语言相关纤维束'], has: [...LANG_D, ...LANG_V],
+      note: ['语言的背侧和腹侧通路合在一起。具体包含哪些束，文献间有出入。', 'Dorsal and ventral language pathways together. Which bundles are included varies between papers.'] },
+    { name: 'Cortico-Striato-Thalamo-Cortical Circuit', al: ['cortico-striato-thalamo-cortical loop', 'cortico-striato-thalamo-cortical', 'cortico-striatal-thalamo-cortical circuit', 'cortico-striatal-thalamo-cortical loop', 'cortico-striatal-thalamo-cortical', 'CSTC',
+        '皮质-纹状体-丘脑-皮质环路', '皮质-纹状体-丘脑-皮质回路', '皮层-纹状体-丘脑-皮层环路', '皮层-纹状体-丘脑-皮层回路', '皮质-纹状体-丘脑-皮质', '皮层-纹状体-丘脑-皮层', 'CSTC 环路', 'CSTC 回路'], has: ['Corticostriatal Tract', 'Thalamic Radiation'],
+      note: ['CSTC 环路中图谱收录的部分：皮质纹状体束和丘脑辐射。纹状体经苍白球到丘脑的那一段不在图谱里。', 'The parts of the CSTC loop that the atlas contains: corticostriatal tracts and thalamic radiations. The striato-pallido-thalamic leg is not in the atlas.'] },
+    { name: 'Cortico-Ponto-Cerebellar Pathway', al: ['cortico-ponto-cerebellar tract', 'cortico-ponto-cerebellar', '皮质-脑桥-小脑通路', '皮层-脑桥-小脑通路', '皮质-脑桥-小脑束', '皮层-脑桥-小脑束', '皮质-脑桥-小脑'], has: ['Corticopontine Tract', 'Middle Cerebellar Peduncle'],
+      note: ['皮质脑桥束加小脑中脚。', 'Corticopontine tracts plus the middle cerebellar peduncle.'] },
+    { name: 'Cerebello-Thalamo-Cortical Pathway', al: ['cerebello-thalamo-cortical tract', 'cerebello-thalamo-cortical', 'dentato-thalamo-cortical pathway', 'dentato-thalamo-cortical', '小脑-丘脑-皮质通路', '小脑-丘脑-皮层通路', '小脑-丘脑-皮质束', '小脑-丘脑-皮层束', '小脑-丘脑-皮质'], has: ['Dentatorubrothalamic Tract', 'Superior Cerebellar Peduncle'],
+      note: ['齿状核红核丘脑束加小脑上脚；丘脑到皮层的一段见丘脑上辐射。', 'Dentatorubrothalamic tract plus the superior cerebellar peduncle; for the thalamocortical leg see the superior thalamic radiation.'] },
+  ]
+  for (const G of GROUPS) {
+    const fam = (G.has ?? []).filter(n => FAMILY.includes(n))
+    tractEntries[G.name] = { name: G.name, group: true, note: G.note, match: G.grp ? b => b.group === G.grp : b => G.has.includes(b.name) || fam.some(f => b.name.startsWith(f + ' ')) }
+    ALIAS[G.name] = G.al
+  }
   const isAscii = a => /^[\x00-\x7f–]+$/.test(a)
   for (const e of Object.values(tractEntries)) e.zh = (ALIAS[e.name] ?? []).find(a => !isAscii(a)) ?? null
   for (const e of Object.values(tractEntries)) for (const a of new Set([e.name, ...(ALIAS[e.name] ?? [])])) {
@@ -1631,13 +1693,15 @@ const VIEWS = {
     const side = hemi !== 'B' ? L(`（${HEMI_NAME[hemi]}侧）`, ` (${HEMI_NAME[hemi]})`) : ''
     $('#hud3d').textContent = e.name + side + L(' · 纤维束', ' · tract')
     box.append(el('h2', {}, e.name, !EN && e.zh ? ` ${e.zh}` : null, side))
-    const aka = el('div', { class: 'aka' }, L('白质纤维束', 'White-matter tract')); box.append(aka)
+    const KIND = e.group ? L('白质部位 / 纤维束组合', 'White-matter structure / tract group') : L('白质纤维束', 'White-matter tract')
+    const aka = el('div', { class: 'aka' }, KIND); box.append(aka)
+    if (e.note) box.append(el('div', { class: 'n' }, L(...e.note)))
     const wait = el('div', { class: 'n' }, L('正在读取纤维束图谱…', 'Loading the tract atlas…')); box.append(wait)
     const T = await loadTracts()
     if (!box.isConnected) return
     const bs = T.meta.bundles.map((b, i) => ({ ...b, i })).filter(b => e.match(b) && (hemi === 'B' || !b.hemi || b.hemi === hemi))
     const list = bs.flatMap(b => Array.from({ length: b.count }, (_, k) => ({ s: b.start + k })))
-    aka.textContent = L('白质纤维束 · ', 'White-matter tract · ') + [...new Set(bs.map(b => GROUP[b.group] ?? b.group))].join(L('、', ', ')) + ' · ' + [...new Set(bs.map(b => b.id.replace(/_[LR]$/, '')))].join(', ')
+    aka.textContent = KIND + ' · ' + [...new Set(bs.map(b => GROUP[b.group] ?? b.group))].join(L('、', ', ')) + ' · ' + [...new Set(bs.map(b => b.id.replace(/_[LR]$/, '')))].join(', ')
     await showFibers(T, list)
     if (!box.isConnected || tractView !== v) return
     let sx = 0, n = 0
