@@ -64,6 +64,13 @@ EN = {
     "Harvard-Oxford 的额极范围很大，远超 BA10": "The Harvard-Oxford frontal pole is very large, well beyond BA10",
     "中央前回，含 M1 和部分前运动皮层": "Precentral gyrus, including M1 and part of premotor cortex",
     "HCP-MMP 的 4 区（初级运动皮层）": "HCP-MMP area 4 (primary motor cortex)",
+    "Brainnetome 的枕下回分区（iOccG）": "The Brainnetome inferior occipital gyrus region (iOccG)",
+    "Harvard-Oxford 没有单独的枕下回，外侧枕叶皮层下部包含它，但范围更大（还含枕中回下部）":
+        "Harvard-Oxford has no separate inferior occipital gyrus; the inferior lateral occipital cortex contains it but is larger (it also covers the lower middle occipital gyrus)",
+    "Brainnetome 的枕中回分区（mOccG）": "The Brainnetome middle occipital gyrus region (mOccG)",
+    "Brainnetome 的枕上回内侧部和外侧部（msOccG、lsOccG）": "The medial and lateral superior occipital gyrus regions of Brainnetome (msOccG, lsOccG)",
+    "Harvard-Oxford 没有单独的枕上回，外侧枕叶皮层上部包含它，但范围大得多（向前延伸到顶叶后部）":
+        "Harvard-Oxford has no separate superior occipital gyrus; the superior lateral occipital cortex contains it but is much larger (it extends forward into posterior parietal cortex)",
     "外侧面的 6 区分区（6a、6d 背侧，6v、6r 腹侧）；不含内侧的辅助运动区，也不含 Glasser 的 Premotor 区组里的眼动区 FEF、PEF 和 55b":
         "The lateral area-6 parcels (6a, 6d dorsal; 6v, 6r ventral); excludes the medial supplementary motor area and the eye fields FEF, PEF and 55b of Glasser's Premotor section",
     "Brodmann 6 区；范围更大，内侧面部分是辅助运动区": "Brodmann area 6; larger, and its medial part is the supplementary motor area",

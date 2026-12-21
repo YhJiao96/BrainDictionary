@@ -550,6 +550,46 @@ aliases = ["舌回"]
   match = ['^Lingual Gyrus$']
   type = "exact"
 
+[[term]]
+name = "Inferior occipital gyrus"
+aliases = ["IOG", "inferior occipital", "inferior occipital cortex", "枕下回"]
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^iOccG$']
+  type = "exact"
+  note = "Brainnetome 的枕下回分区（iOccG）"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Lateral Occipital Cortex, inferior division$']
+  type = "approx"
+  note = "Harvard-Oxford 没有单独的枕下回，外侧枕叶皮层下部包含它，但范围更大（还含枕中回下部）"
+
+[[term]]
+name = "Middle occipital gyrus"
+aliases = ["MOG", "middle occipital", "middle occipital cortex", "枕中回"]
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^mOccG$']
+  type = "exact"
+  note = "Brainnetome 的枕中回分区（mOccG）"
+  source = "Fan et al. 2016, Cereb Cortex"
+
+[[term]]
+name = "Superior occipital gyrus"
+aliases = ["SOG", "superior occipital", "superior occipital cortex", "枕上回"]
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^(msOccG|lsOccG)$']
+  type = "exact"
+  note = "Brainnetome 的枕上回内侧部和外侧部（msOccG、lsOccG）"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Lateral Occipital Cortex, superior division$']
+  type = "approx"
+  note = "Harvard-Oxford 没有单独的枕上回，外侧枕叶皮层上部包含它，但范围大得多（向前延伸到顶叶后部）"
+
 # ───────────── 皮层下 ─────────────
 [[term]]
 name = "Hippocampus"
