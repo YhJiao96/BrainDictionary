@@ -431,6 +431,24 @@ aliases = ["IPS", "顶内沟"]
   match = ['_DorsAttn_Post_']
   type = "approx"
   note = "背侧注意网络后部分区，范围大于 IPS"
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area hIP[1-8]$']
+  type = "exact"
+  note = "顶内沟内的 8 个细胞构筑区 hIP1–hIP8"
+  source = "Amunts et al. 2020, Science"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(IP0|IP1|IP2|IPS1|AIP|LIPd|LIPv|MIP|VIP)$']
+  type = "approx"
+  note = "顶内沟内及两壁的分区：IP0–IP2、IPS1 和 AIP、LIPd、LIPv、MIP、VIP"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^A7ip$']
+  type = "approx"
+  note = "Brainnetome 的 7 区顶内部（A7ip），只覆盖顶内沟的一部分"
+  source = "Fan et al. 2016, Cereb Cortex"
 
 # ───────────── 颞叶 ─────────────
 [[term]]
@@ -589,6 +607,197 @@ aliases = ["SOG", "superior occipital", "superior occipital cortex", "枕上回"
   match = ['^Lateral Occipital Cortex, superior division$']
   type = "approx"
   note = "Harvard-Oxford 没有单独的枕上回，外侧枕叶皮层上部包含它，但范围大得多（向前延伸到顶叶后部）"
+
+# ───────────── 脑沟 ─────────────
+[[term]]
+name = "Superior temporal sulcus"
+aliases = ["STS", "superior temporal sulci", "颞上沟"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(STSda|STSdp|STSva|STSvp)$']
+  type = "exact"
+  note = "颞上沟的 4 个分区：背侧 / 腹侧 × 前 / 后"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^(aSTS|rpSTS|cpSTS)$']
+  type = "exact"
+  note = "颞上沟前部（aSTS）和后部的喙侧、尾侧（rpSTS、cpSTS）"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area STS[12]$']
+  type = "approx"
+  note = "Julich-Brain 目前绘出的颞上沟细胞构筑区 STS1、STS2，只覆盖颞上沟的一部分"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Posterior superior temporal sulcus"
+aliases = ["pSTS", "posterior STS", "颞上沟后部", "后颞上沟"]
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^(rpSTS|cpSTS)$']
+  type = "exact"
+  note = "颞上沟后部的喙侧和尾侧分区"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(STSdp|STSvp)$']
+  type = "approx"
+  note = "颞上沟后部的背侧和腹侧分区"
+  source = "Glasser et al. 2016, Nature"
+
+[[term]]
+name = "Inferior frontal sulcus"
+aliases = ["IFS", "额下沟"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(IFSa|IFSp)$']
+  type = "exact"
+  note = "额下沟的前、后两个分区"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^IFS$']
+  type = "exact"
+  note = "Brainnetome 的额下沟分区"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area IFS[1-4]$']
+  type = "exact"
+  note = "额下沟内的 4 个细胞构筑区 IFS1–IFS4"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Inferior frontal junction"
+aliases = ["IFJ", "额下联合区", "额下交界区"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(IFJa|IFJp)$']
+  type = "exact"
+  note = "额下沟与中央前沟交界处的前、后两个分区"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^IFJ$']
+  type = "exact"
+  note = "Brainnetome 的额下联合区分区"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area IFJ[12]$']
+  type = "exact"
+  note = "细胞构筑区 IFJ1、IFJ2"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Superior frontal sulcus"
+aliases = ["SFS", "额上沟"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area (SFS1|SFS2|6d3)$']
+  type = "approx"
+  note = "额上沟内的细胞构筑区 SFS1、SFS2 和 6d3，只覆盖额上沟的一部分"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Parieto-occipital sulcus"
+aliases = ["POS", "parietooccipital sulcus", "parieto-occipital fissure", "顶枕沟"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(POS1|POS2|DVT)$']
+  type = "approx"
+  note = "顶枕沟内的 POS1、POS2 和背侧视觉过渡区 DVT"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^(dmPOS|vmPOS)$']
+  type = "exact"
+  note = "顶枕沟内侧的背侧和腹侧分区"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area (hPO1|hOc6)$']
+  type = "approx"
+  note = "顶枕沟内的细胞构筑区 hPO1 和 hOc6"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Collateral sulcus"
+aliases = ["CoS", "侧副沟"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area CoS1$']
+  type = "approx"
+  note = "侧副沟内的细胞构筑区 CoS1，只覆盖侧副沟的一部分"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Occipitotemporal sulcus"
+aliases = ["OTS", "occipito-temporal sulcus", "枕颞沟"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area OTS1$']
+  type = "approx"
+  note = "枕颞沟内的细胞构筑区 OTS1，只覆盖枕颞沟的一部分"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Calcarine sulcus"
+aliases = ["calcarine fissure", "calcarine", "距状沟", "距状裂"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Intracalcarine Cortex$']
+  type = "exact"
+  note = "距状沟内的皮层"
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area hOc1$']
+  type = "approx"
+  note = "hOc1（V1）大部分位于距状沟内及其两侧，范围比距状沟大"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Central sulcus"
+aliases = ["Rolandic sulcus", "Rolandic fissure", "central fissure", "中央沟"]
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^(4|3a|3b)$']
+  type = "approx"
+  note = "中央沟的前壁（4 区）、沟底（3a）和后壁（3b）；4 区和 3b 还延伸到脑回表面"
+  source = "Glasser et al. 2016, Nature"
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area (4p|3a|3b)$']
+  type = "approx"
+  note = "中央沟前壁的 4p、沟底的 3a 和后壁的 3b"
+  source = "Amunts et al. 2020, Science"
+
+[[term]]
+name = "Postcentral sulcus"
+aliases = ["PoCS", "postcentral sulci", "中央后沟"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^Area 2$']
+  type = "approx"
+  note = "2 区位于中央后回后缘到中央后沟前壁"
+  source = "Amunts et al. 2020, Science"
+  [[term.def]]
+  atlas = "HCPMMP"
+  match = ['^2$']
+  type = "approx"
+  note = "HCP-MMP 的 2 区，位置同上"
+  source = "Glasser et al. 2016, Nature"
+
+[[term]]
+name = "Lateral sulcus"
+aliases = ["Sylvian fissure", "sylvian sulcus", "lateral fissure", "perisylvian cortex", "perisylvian", "外侧沟", "外侧裂"]
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^(Frontal Operculum Cortex|Central Opercular Cortex|Parietal Operculum Cortex|Planum Polare|Planum Temporale|Heschl.s Gyrus .*)$']
+  type = "approx"
+  note = "外侧沟上下两壁的皮层：额、中央、顶岛盖和颞上平面（颞极平面、颞横回、颞平面）；不含沟底的岛叶"
 
 # ───────────── 皮层下 ─────────────
 [[term]]
