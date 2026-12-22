@@ -897,12 +897,45 @@ aliases = ["NAcc", "NAc", "accumbens", "伏隔核"]
 
 [[term]]
 name = "Ventral striatum"
-aliases = ["VS", "腹侧纹状体"]
+aliases = ["VS", "VStr", "ventral striatal", "腹侧纹状体", "腹纹状体"]
+  [[term.def]]
+  atlas = "Julich"
+  match = ['^(AcbL|AcbM|FuCd|FuP)$']
+  type = "exact"
+  note = "Julich-Brain 的腹侧纹状体：伏隔核外侧部、内侧部，加尾状核底和壳核底"
+  source = "Amunts et al. 2020, Science"
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^(NAC|vCa|vmPu)$']
+  type = "approx"
+  note = "伏隔核 + 腹侧尾状核 + 腹内侧壳核；按连接划分，范围比细胞构筑定义大"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "TianS4"
+  match = ['^NAc-']
+  type = "approx"
+  note = "仅伏隔核（壳 + 核）"
+  source = "Tian et al. 2020, Nat Neurosci"
   [[term.def]]
   atlas = "HOSPA"
   match = ['^Accumbens$']
   type = "approx"
   note = "仅伏隔核；腹侧纹状体还包括尾状核和壳核的腹侧部分"
+
+[[term]]
+name = "Dorsal striatum"
+aliases = ["DS", "dorsal striatal", "neostriatum", "背侧纹状体", "背纹状体"]
+  [[term.def]]
+  atlas = "Brainnetome"
+  match = ['^(dCa|dlPu)$']
+  type = "approx"
+  note = "背侧尾状核 + 背外侧壳核"
+  source = "Fan et al. 2016, Cereb Cortex"
+  [[term.def]]
+  atlas = "HOSPA"
+  match = ['^(Caudate|Putamen)$']
+  type = "approx"
+  note = "整个尾状核 + 壳核，含其腹侧部分，范围偏大"
 
 [[term]]
 name = "Striatum"
