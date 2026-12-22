@@ -64,6 +64,9 @@ EN = {
     "Harvard-Oxford 的额极范围很大，远超 BA10": "The Harvard-Oxford frontal pole is very large, well beyond BA10",
     "中央前回，含 M1 和部分前运动皮层": "Precentral gyrus, including M1 and part of premotor cortex",
     "HCP-MMP 的 4 区（初级运动皮层）": "HCP-MMP area 4 (primary motor cortex)",
+    "现有图谱里没有颞下沟的分区。颞下沟是颞中回和颞下回之间的分界，这里显示的是它两侧的两个脑回，只用来指示大致位置。":
+        "None of the atlases has a parcel for the inferior temporal sulcus. It is the boundary between the middle and inferior temporal gyri; the two gyri on either side of it are shown here only to indicate roughly where it is.",
+    "颞中回 + 颞下回；颞下沟位于两者之间": "Middle + inferior temporal gyri; the inferior temporal sulcus lies between them",
     "Julich-Brain 的腹侧纹状体：伏隔核外侧部、内侧部，加尾状核底和壳核底": "The Julich-Brain ventral striatum: lateral and medial accumbens plus the fundus of the caudate nucleus and of the putamen",
     "伏隔核 + 腹侧尾状核 + 腹内侧壳核；按连接划分，范围比细胞构筑定义大": "Nucleus accumbens + ventral caudate + ventromedial putamen; connectivity-based, so larger than the cytoarchitectonic definition",
     "仅伏隔核（壳 + 核）": "Nucleus accumbens only (shell + core)",

@@ -398,7 +398,7 @@ class Terms:
     def __init__(self):
         self.terms, self.index = [], {}
 
-    def add(self, name, aliases, defs, auto=False):
+    def add(self, name, aliases, defs, auto=False, caution=""):
         """新增术语；如果名称或别名已被占用，把定义并进那个术语（一个术语多个并列定义）。"""
         names = [name, *aliases]
         hit = next((self.index[akey(n)] for n in names if akey(n) in self.index), None)
@@ -407,6 +407,8 @@ class Terms:
             if auto:
                 hit["auto"] = True
             self.terms.append(hit)
+        if caution:
+            hit["caution"] = caution
         have = {akey(hit["name"]), *(akey(a) for a in hit["aliases"])}
         for n in names:
             if akey(n) not in have:
@@ -445,7 +447,7 @@ def build_terms(P):
                     raise SystemExit(f"术语 {t['name']}：{d['atlas']} 中没有分区匹配 {pat!r}")
                 ids += hit
             defs.append(pdef(d["atlas"], ids, d["type"], d.get("label", ""), d.get("note", ""), d.get("source", "")))
-        T.add(t["name"], t.get("aliases", []), defs)
+        T.add(t["name"], t.get("aliases", []), defs, caution=t.get("caution", ""))
 
     def groups(aid):
         g = {}
@@ -641,6 +643,7 @@ def build(_args):
     for a in atlases:
         add_en(a, ("name", "short", "note", "citation", "license"))
     for t in terms:
+        add_en(t, ("caution",))
         for d in t["defs"]:
             add_en(d, ("label", "note", "source"))
     if missing:

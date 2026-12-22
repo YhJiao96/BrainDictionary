@@ -648,6 +648,16 @@ aliases = ["pSTS", "posterior STS", "颞上沟后部", "后颞上沟"]
   source = "Glasser et al. 2016, Nature"
 
 [[term]]
+name = "Inferior temporal sulcus"
+aliases = ["ITS", "inferior temporal sulci", "颞下沟"]
+caution = "现有图谱里没有颞下沟的分区。颞下沟是颞中回和颞下回之间的分界，这里显示的是它两侧的两个脑回，只用来指示大致位置。"
+  [[term.def]]
+  atlas = "HOCPAL"
+  match = ['^Middle Temporal Gyrus', '^Inferior Temporal Gyrus']
+  type = "approx"
+  note = "颞中回 + 颞下回；颞下沟位于两者之间"
+
+[[term]]
 name = "Inferior frontal sulcus"
 aliases = ["IFS", "额下沟"]
   [[term.def]]

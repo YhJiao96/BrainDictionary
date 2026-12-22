@@ -180,6 +180,8 @@
   .card { padding: 6px 10px; margin-top: 6px; }
   .warn { font-size: 12px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 4px 8px; margin-top: 6px; color: #92400e; }
   .n { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .tri { display: inline-block; width: 1.15em; height: 1.05em; vertical-align: -0.16em; margin-right: 3px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 1.5 23 20.5H1Z' fill='%23facc15' stroke='%23a16207' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M12 8v6.2' stroke='%23422006' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='17.6' r='1.35' fill='%23422006'/%3E%3C/svg%3E"); }
+  .chip .tri { margin-right: 4px; }
   .sect small { opacity: .8; }
   .tags { display: flex; flex-wrap: wrap; gap: 4px; }
   .tag { font-size: 12px; background: #f3f4f6; border-radius: 4px; padding: 0 6px; }
@@ -387,6 +389,7 @@ for (const a of dict.atlases) a.byId = Object.fromEntries(a.parcels.map(p => [p.
 const useEn = (o, keys) => { if (EN) for (const k of keys) if (o[k + '_en'] != null) o[k] = o[k + '_en'] }
 for (const a of dict.atlases) useEn(a, ['name', 'short', 'note', 'citation', 'license'])
 for (const t of dict.terms) {
+  useEn(t, ['caution'])
   for (const d of t.defs) { d.key = d.label; useEn(d, ['label', 'note', 'source']) }
   t.defs.sort((x, y) => (x.kind === 'sphere') - (y.kind === 'sphere'))        // 先图谱分区定义，再文献坐标
 }
@@ -1060,8 +1063,10 @@ if (tractMeta) {
       note: ['Papez 环路中图谱收录的部分：穹窿、扣带束和丘脑前辐射。乳头丘脑束不在图谱里。', 'The parts of the Papez circuit that the atlas contains: fornix, cingulum and anterior thalamic radiation. The mammillothalamic tract is not in the atlas.'] },
     { name: 'Superior Fronto-Occipital Fasciculus', al: ['SFOF', 'superior frontooccipital fasciculus', 'superior occipitofrontal fasciculus', 'superior occipito-frontal fasciculus', 'subcallosal fasciculus', 'subcallosal bundle', 'Muratoff bundle',
         '上额枕束', '额枕上束', '上枕额束', '枕额上束', '胼胝体下束'], has: ['Corticostriatal Tract (Anterior)', 'Thalamic Radiation (Anterior)'],
-      note: ['图谱（HCP-1065）里没有上额枕束。人脑中是否存在这样一条连接额叶和枕叶的联络束仍有争议：纤维解剖和高分辨率示踪多数没有找到它。DTI 图谱（如 JHU）标为“上额枕束”的位置在侧脑室外上角、尾状核与放射冠之间，那里的纤维主要是皮质纹状体纤维（胼胝体下束 / Muratoff 束）和丘脑前辐射，这里显示的就是这两条束，作为该位置的参考，并不是上额枕束本身。',
-        'The atlas (HCP-1065) has no superior fronto-occipital fasciculus. Whether such a fronto-occipital association bundle exists in the human brain is disputed: most fibre-dissection and high-resolution tractography studies have not found it. The place labelled SFOF in DTI atlases such as JHU lies at the superolateral corner of the lateral ventricle, between the caudate nucleus and the corona radiata, where the fibres are mainly corticostriatal (subcallosal fasciculus / Muratoff bundle) and the anterior thalamic radiation. Those two bundles are shown here as a guide to that location; they are not the SFOF itself.'] },
+      caution: ['这不是一条确定存在的纤维束：人脑中是否有这样一条连接额叶和枕叶的联络束仍有争议，纤维解剖和高分辨率示踪多数没有找到它，本站用的纤维束图谱（HCP-1065）里也没有。下面显示的不是上额枕束本身。',
+        'This is not an established bundle: whether such a fronto-occipital association tract exists in the human brain is disputed, most fibre-dissection and high-resolution tractography studies have not found it, and the tract atlas used here (HCP-1065) does not contain it. What is shown below is not the SFOF itself.'],
+      note: ['DTI 图谱（如 JHU）标为“上额枕束”的位置在侧脑室外上角、尾状核与放射冠之间，那里的纤维主要是皮质纹状体纤维（胼胝体下束 / Muratoff 束）和丘脑前辐射。这里显示的是这两条束，用来指示该位置。',
+        'The place labelled SFOF in DTI atlases such as JHU lies at the superolateral corner of the lateral ventricle, between the caudate nucleus and the corona radiata, where the fibres are mainly corticostriatal (subcallosal fasciculus / Muratoff bundle) and the anterior thalamic radiation. Those two bundles are shown here to indicate that location.'] },
     { name: 'Dorsal Language Pathway', al: ['dorsal language stream', 'dorsal stream of language', 'dorsal language tract', '背侧语言通路', '语言背侧通路', '背侧语言流'], has: LANG_D,
       note: ['语言的背侧通路：弓状束和上纵束 III。具体包含哪些束，文献间有出入。', 'Dorsal language pathway: arcuate fasciculus and SLF III. Which bundles are included varies between papers.'] },
     { name: 'Ventral Language Pathway', al: ['ventral language stream', 'ventral stream of language', 'ventral language tract', '腹侧语言通路', '语言腹侧通路', '腹侧语言流'], has: LANG_V,
@@ -1078,7 +1083,7 @@ if (tractMeta) {
   ]
   for (const G of GROUPS) {
     const fam = (G.has ?? []).filter(n => FAMILY.includes(n))
-    tractEntries[G.name] = { name: G.name, group: true, note: G.note, match: G.grp ? b => b.group === G.grp : b => G.has.includes(b.name) || fam.some(f => b.name.startsWith(f + ' ')) }
+    tractEntries[G.name] = { name: G.name, group: true, note: G.note, caution: G.caution, match: G.grp ? b => b.group === G.grp : b => G.has.includes(b.name) || fam.some(f => b.name.startsWith(f + ' ')) }
     ALIAS[G.name] = G.al
   }
   const isAscii = a => /^[\x00-\x7f–]+$/.test(a)
@@ -1588,6 +1593,9 @@ const yeoLine = yeo => yeo.flatMap(([k, pct], i) => [i ? L('、', ', ') : null, 
 const titleOf = v => v.type === 'term' ? v.term.name : v.type === 'coord' ? `(${fmt(v.raw)})`
   : v.type === 'parcel' ? atlasById[v.atlas].byId[v.id].name : v.title
 
+// 不确定的条目（有争议的纤维束、图谱里没有对应分区的结构）：黄色三角提醒，仅作参考
+const tri = () => el('span', { class: 'tri', role: 'img', 'aria-label': L('注意', 'Caution'), title: L('不确定的条目，仅作参考', 'Uncertain entry, for reference only') })
+const cautionBox = text => el('div', { class: 'warn' }, tri(), el('b', {}, L('仅作参考。', 'For reference only. ')), text)
 const tractViewOf = (entry, hemi) => ({ type: 'tract', title: entry.name, entry, hemi: hemi ?? null })
 let tractView = null                         // 正在显示整条纤维束的页面（此时流线不归“纤维束追踪”面板管）
 function baseView() {
@@ -1615,7 +1623,7 @@ function run(resetActive = true) {
     box.append(el('div', { class: 'sect' }, L(`在文中找到 ${items.length} 处`, `${items.length} found in the text`)))
     box.append(el('div', { class: 'chips' }, items.map((it, i) =>
       el('button', { class: 'chip' + (i === active ? ' on' : ''), onclick: () => { active = i; nav = []; run(false) } },
-        it.kind === 'coord' ? `(${fmt(it.raw)})` : it.text, it.weak ? el('small', {}, ' ?') : null,
+        (it.entry ?? it.term)?.caution ? tri() : null, it.kind === 'coord' ? `(${fmt(it.raw)})` : it.text, it.weak ? el('small', {}, ' ?') : null,
         it.kind !== 'coord' && it.hemi ? el('small', {}, ' ' + (EN ? { L: 'L', R: 'R', B: 'both' } : { L: '左', R: '右', B: '双侧' })[it.hemi]) : null))))
   } else {
     const f = fuzzy(text)
@@ -1699,6 +1707,7 @@ const VIEWS = {
     box.append(el('h2', {}, e.name, !EN && e.zh ? ` ${e.zh}` : null, side))
     const KIND = e.group ? L('白质部位 / 纤维束组合', 'White-matter structure / tract group') : L('白质纤维束', 'White-matter tract')
     const aka = el('div', { class: 'aka' }, KIND); box.append(aka)
+    if (e.caution) box.append(cautionBox(L(...e.caution)))
     if (e.note) box.append(el('div', { class: 'n' }, L(...e.note)))
     const wait = el('div', { class: 'n' }, L('正在读取纤维束图谱…', 'Loading the tract atlas…')); box.append(wait)
     const T = await loadTracts()
@@ -1855,6 +1864,7 @@ const VIEWS = {
     box.append(el('h2', {}, t.name, hemi !== 'B' ? L(`（${HEMI_NAME[hemi]}侧）`, ` (${HEMI_NAME[hemi]})`) : ''))
     const aka = EN ? t.aliases.filter(x => !cjk(x)) : t.aliases      // 英文界面不列中文别名
     if (aka.length) box.append(el('div', { class: 'aka' }, L('又作：', 'Also: ') + aka.join(L('、', ', '))))
+    if (t.caution) box.append(cautionBox(t.caution))
     if (v.weak) box.append(el('div', { class: 'warn' }, L(`“${v.weak}” 单独出现，不一定指这个分区。想确认可以写全，例如 `, `“${v.weak}” on its own may not mean this parcel. To be specific, write it out, e.g. `),
       [t.name, ...t.aliases].filter(n => n !== v.weak).slice(0, 2).flatMap((n, i) => [i ? L('、', ', ') : null,
         el('button', { class: 'eg', onclick: () => { $('#q').value = n; run() } }, n)]), L('。', '.')))
