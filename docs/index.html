@@ -944,19 +944,21 @@ const aliasIndex = []
 for (const t of dict.terms) for (const a of new Set([t.name, ...t.aliases])) {
   const ascii = /^[\x00-\x7f]+$/.test(a)
   const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]?").replace(/\s+/g, '[\\s-]+')
+    .replace(/(?<=[A-Za-z0-9])\/(?=[A-Za-z0-9])/g, '[/_]')        // Brainnetome 的 A1/2/3ulhf、A9/46d 在数据文件里写成 A1_2_3ulhf、A9_46d
     // 写法变体：dorsolateral / dorso-lateral / dorsal lateral；pre-frontal、orbito-frontal；cortices、gyri、nuclei
     .replace(/\b(dors|ventr)o(?=lateral|medial)/gi, '(?:$1o[\\s-]?|$1al[\\s-]+)')
     .replace(/\b(antero|postero|orbito|temporo|parieto|fronto|occipito|pre|sub|supra|para|peri|retro|mid)(?=[a-z]{4})/gi, '$1[\\s-]?')
     .replace(/cortex$/i, 'cort(?:ex|ices)').replace(/gyrus$/i, 'gyr(?:us|i)').replace(/nucleus$/i, 'nucle(?:us|i)').replace(/sulcus$/i, 'sulc(?:us|i)')
-  const body = ascii ? `(?<![A-Za-z0-9])${esc}(?:e?s)?(?![A-Za-z0-9])` : esc
+  // 前后紧挨着“_数字”的不算（A1_2_3ulhf 里的 A1 不是初级听皮层）；L_DLPFC、V1_L 这类仍然识别
+  const body = ascii ? `(?<![A-Za-z0-9]|\\d_)${esc}(?:e?s)?(?![A-Za-z0-9]|_\\d)` : esc
   aliasIndex.push({ term: t, alias: a, re: new RegExp(body, a.length <= 4 && ascii ? 'g' : 'gi') })
 }
 aliasIndex.sort((a, b) => b.alias.length - a.alias.length)
 // 弱别名：很短的分区名（46、PF、H、A46 …），区分大小写、整词匹配；排在所有正式名称之后，结果里带提示
 const weakIndex = []
 for (const t of dict.terms) for (const a of t.weak ?? []) {
-  const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  weakIndex.push({ term: t, alias: a, weak: true, digits: /^\d+$/.test(a), re: new RegExp(`(?<![A-Za-z0-9./-])${esc}(?![A-Za-z0-9/-]|\\.\\d)`, 'g') })
+  const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/(?<=[A-Za-z0-9])\/(?=[A-Za-z0-9])/g, '[/_]')
+  weakIndex.push({ term: t, alias: a, weak: true, digits: /^\d+$/.test(a), re: new RegExp(`(?<![A-Za-z0-9./-]|\\d_)${esc}(?![A-Za-z0-9/-]|\\.\\d|_\\d)`, 'g') })
 }
 weakIndex.sort((a, b) => b.alias.length - a.alias.length)
 // 纤维束名称（HCP-1065 图谱的 77 条束）：全名、常见缩写和中文名 → 一条束或一族束（如 Cingulum 的 5 段）
